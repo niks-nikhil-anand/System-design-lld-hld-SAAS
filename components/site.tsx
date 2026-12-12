@@ -12,7 +12,7 @@ export function Footer(){
       </div>
       <nav className="footer-nav" aria-label="Footer navigation">
         <div className="footer-column"><h2>Explore</h2><Link href="/academy">System Design</Link><Link href="/algorithms">Algorithms</Link><Link href="/companies">Companies</Link><Link href="/playground">Playground</Link></div>
-        <div className="footer-column"><h2>Learn</h2><Link href="/learning-paths">Learning paths</Link><Link href="/topics/load-balancing">Load balancing</Link><Link href="/blog">Engineering blog</Link><Link href="/academy">All topics</Link></div>
+        <div className="footer-column"><h2>Learn</h2><Link href="/learning-paths">Learning paths</Link><Link href="/topics/load-balancing">Load balancing</Link><Link href="/blog">Engineering blog</Link><Link href="/reels">Reels</Link><Link href="/academy">All topics</Link></div>
         <div className="footer-column"><h2>Get started</h2><Link href="/academy">Browse the academy <span>↗</span></Link><Link href="/playground">Build an architecture <span>↗</span></Link><Link href="/learning-paths">Choose a learning path <span>↗</span></Link></div>
       </nav>
     </div>
