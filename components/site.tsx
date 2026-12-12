@@ -1,10 +1,24 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-
-export function Header() {
-  return <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">S</span>stratum</Link><nav className="nav-links"><Link href="/academy">System Design</Link><Link href="/algorithms">Algorithm</Link><Link href="/companies">Companies</Link><Link href="/playground">Playground</Link><Link href="/blog">Blogs</Link></nav><div className="nav-right"><span className="nav-muted">⌕ <span>Search</span></span><Link className="nav-login" href="/academy">Sign in</Link><Link className="button button-small" href="/learning-paths">Start learning <span>↗</span></Link></div></header>;
+import { Header } from "./header";
+export function Footer(){
+  const year = 2026;
+  return <footer className="footer">
+    <div className="footer-main">
+      <div className="footer-about">
+        <Link className="brand" href="/"><span className="brand-mark">S</span>stratum</Link>
+        <p>Understand the systems behind the software. Learn architecture, practice problem solving, and prepare for engineering interviews.</p>
+        <span className="footer-note"><i/> Built for curious engineers</span>
+      </div>
+      <nav className="footer-nav" aria-label="Footer navigation">
+        <div className="footer-column"><h2>Explore</h2><Link href="/academy">System Design</Link><Link href="/algorithms">Algorithms</Link><Link href="/companies">Companies</Link><Link href="/playground">Playground</Link></div>
+        <div className="footer-column"><h2>Learn</h2><Link href="/learning-paths">Learning paths</Link><Link href="/topics/load-balancing">Load balancing</Link><Link href="/blog">Engineering blog</Link><Link href="/academy">All topics</Link></div>
+        <div className="footer-column"><h2>Get started</h2><Link href="/academy">Browse the academy <span>↗</span></Link><Link href="/playground">Build an architecture <span>↗</span></Link><Link href="/learning-paths">Choose a learning path <span>↗</span></Link></div>
+      </nav>
+    </div>
+    <div className="footer-bottom"><span>© {year} Stratum. All rights reserved.</span><span>System design, made understandable.</span><Link href="/">Back to top ↑</Link></div>
+  </footer>;
 }
-export function Footer(){return <footer className="footer"><div className="footer-top"><Link className="brand" href="/"><span className="brand-mark">S</span>stratum</Link><p>Understand the systems behind the software.</p><div className="footer-links"><Link href="/academy">Academy</Link><Link href="/learning-paths">Learning paths</Link><Link href="/blog">Journal</Link></div></div><div className="footer-bottom"><span>© 2025 Stratum</span><span>Built for curious engineers.</span><span>Terms　 Privacy</span></div></footer>}
 export function Shell({children}:{children:ReactNode}){return <><Header/><main>{children}</main><Footer/></>}
 export function Eyebrow({children}:{children:ReactNode}){return <div className="eyebrow"><span className="eyebrow-dot"/>{children}</div>}
 export function SectionHeading({eyebrow,title,copy,href,link}:{eyebrow:string;title:string;copy?:string;href?:string;link?:string}){return <div className="section-heading"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2>{copy&&<p>{copy}</p>}</div>{href&&<Link className="text-link" href={href}>{link||"Explore all"} <span>↗</span></Link>}</div>}
