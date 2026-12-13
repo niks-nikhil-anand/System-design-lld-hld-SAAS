@@ -98,3 +98,33 @@
   .duration { grid-column: 2; }
   .detailHead { gap: 10px; }
 }
+
+:is(.card, .panel, .empty) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.card, .panel, .empty):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.card, .panel, .empty):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.card, .panel, .empty) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.card, .panel, .empty) { transition: none; transform: none; }
+}
+
+.card[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: inset 3px 0 #a98be9, var(--home-card-hover-shadow);
+}
