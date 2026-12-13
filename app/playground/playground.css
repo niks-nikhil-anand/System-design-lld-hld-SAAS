@@ -114,7 +114,7 @@
 .pg-palette-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--pg-tx);font:13px var(--font);text-align:left;cursor:grab}
 .pg-palette-item:hover{background:var(--pg-sf);border-color:var(--pg-bd)}
 .pg-palette-item>svg{flex:none;color:var(--pg-mu)}
-.pg-workspace .pg-findings{display:flex;flex-direction:column;gap:12px}
+.pg-workspace .pg-findings{display:flex;flex-direction:column;gap:var(--home-grid-gap)}
 .pg-scope-note{display:flex;flex-direction:column;gap:8px;padding:14px}
 .pg-finding{display:flex;flex-direction:column;gap:10px;padding:14px}
 .pg-finding h3{font-size:15px;line-height:1.35;letter-spacing:-.01em;margin:0;font-weight:600}
@@ -123,7 +123,7 @@
 .pg-finding dd{margin:0}
 .pg-link{border:0;background:none;color:var(--pg-ac);font:500 12px var(--font);white-space:nowrap;cursor:pointer}
 .pg-link:hover{text-decoration:underline}
-.pg-issue-card{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--pg-bd);border-radius:9px;background:var(--pg-sf);color:var(--pg-tx);text-align:left;font:inherit;cursor:pointer}
+.pg-issue-card{display:flex;align-items:center;gap:10px;width:100%;padding:var(--home-card-pad);border:1px solid var(--pg-bd);border-radius:var(--home-radius);background:var(--pg-sf);color:var(--pg-tx);text-align:left;font:inherit;cursor:pointer}
 .pg-issue-card:hover{background:var(--pg-sf2);border-color:var(--pg-bd2)}
 .pg-connection{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;border:1px solid var(--pg-bd);border-radius:8px;background:var(--pg-bg2);font-size:13px}
 .pg-connection button{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--pg-mu);font-size:18px;cursor:pointer}
@@ -132,7 +132,7 @@
 .pg-bottom-progress{flex:1 1 280px;min-width:200px;display:flex;flex-direction:column;gap:8px}
 .pg-bottom-actions{gap:8px;flex-wrap:wrap}
 .pg-summary{margin-top:16px;padding:28px;display:flex;flex-direction:column;gap:20px}
-.pg-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pg-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--home-grid-gap)}
 .pg-summary-grid>.pg-col{gap:4px}
 .pg-summary-grid .pg-card{display:flex;flex-direction:column;gap:4px}
 .pg-scope-note p{margin:0}
@@ -166,7 +166,7 @@
 .pg-bottom-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
 .pg-bottom-actions .primary{grid-column:1/-1;grid-row:1}
 
-.pg-summary-grid{grid-template-columns:1fr;gap:18px}
+.pg-summary-grid{grid-template-columns:1fr;gap:var(--home-grid-gap)}
 .pg-zoom{min-width:34px}
 .pg-desktop-only{display:none}
 .pg-right.mobile-on{border-top:0}
@@ -244,4 +244,38 @@
 .pg-bottom-actions .pg-btn:not(.primary):focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .pg-bottom-actions .pg-btn:not(.primary) { transition: none; }
+}
+
+:is(.pg-card, .pg-preview, .pg-workspace, .pg-issue-card) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.pg-card, .pg-preview, .pg-workspace, .pg-issue-card):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.pg-card, .pg-preview, .pg-workspace, .pg-issue-card):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.pg-card, .pg-preview, .pg-workspace, .pg-issue-card) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pg-card, .pg-preview, .pg-workspace, .pg-issue-card) { transition: none; transform: none; }
+}
+
+.pg-scenario.is-active {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: inset 3px 0 #a98be9, var(--home-card-hover-shadow);
+}
+
+@media (hover: hover) {
+  .pg-scenario:hover:not(:disabled),.pg-issue-card:hover { border-color: transparent; background: var(--home-card-hover); box-shadow: var(--home-card-hover-shadow); }
 }
