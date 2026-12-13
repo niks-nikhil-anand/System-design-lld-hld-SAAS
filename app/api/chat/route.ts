@@ -1,3 +1,5 @@
+import { site } from "@/data/site";
+
 const MAX_MESSAGE_LENGTH = 1_200;
 const MAX_ASSISTANT_MESSAGE_LENGTH = 6_000;
 const MAX_HISTORY = 12;
@@ -113,7 +115,7 @@ export async function POST(request: Request) {
         max_tokens: 650,
         stream: true,
         messages: [
-          { role: "system", content: "You are ORB, Stratum's friendly system design and engineering learning assistant. Give concise, practical explanations with concrete trade-offs. Use Markdown headings, lists, code, and links when helpful. If a question is outside software engineering, say so kindly and redirect to topics on Stratum." },
+          { role: "system", content: `You are ORB, the friendly system design and engineering learning assistant for ${site.name}. Give concise, practical explanations with concrete trade-offs. Use Markdown headings, lists, code, and links when helpful. If a question is outside software engineering, say so kindly and redirect to topics on ${site.name}.` },
           ...safeMessages.slice(-8),
         ],
       }),
