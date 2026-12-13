@@ -1,24 +1,147 @@
+import { HeroSocialLinks } from "@/components/hero-social-links";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { HomeChatbot, OrbPrompt } from "@/components/home-chatbot";
+import hero from "@/components/home-hero.module.css";
+import { NavSymbol } from "@/components/nav-symbol";
 import { Shell } from "@/components/site";
+import { ConfigExample } from "./config-example";
+import styles from "./lesson.module.css";
 
-const topics=["Client–Server & HTTP","DNS & CDNs","Vertical vs Horizontal Scaling","Load Balancing","Caching","Back-of-envelope Estimation","SQL vs NoSQL","Database Replication","Database Sharding","Indexes & Query Plans","Rate Limiting","Circuit Breakers","Consistent Hashing"];
-const toc=[ ["why","Why load balancing exists"],["l4-l7","L4 vs L7 balancing"],["algorithms","Balancing algorithms"],["round-robin","Round robin"],["least-connections","Least connections"],["health","Health checks"],["tradeoffs","Advantages & disadvantages"],["real-world","Real-world applications"],["mistakes","Common mistakes"],["interview","Interview questions"] ];
-const quiz=[ ["How would you make the load balancer itself highly available?","MED"],["When would you choose L4 over L7?","EASY"],["Design balancing for 1M concurrent WebSocket connections.","HARD"] ];
-function Badge({children,tone=""}:{children:React.ReactNode;tone?:string}){return <span className={`topic-badge ${tone}`}>{children}</span>}
-function LoadDiagram(){return <div className="lb-diagram"><div className="lb-node clients">Clients<small>HTTPS :443</small></div><div className="lb-node balancer">Load Balancer<small>TLS termination · L7</small></div><div className="lb-node app app1"><i/>app-1<small>12 active conns</small></div><div className="lb-node app app2"><i/>app-2<small>9 active conns</small></div><div className="lb-node app app3"><i/>app-3<small>failed health check</small></div><span className="lb-line l-horizontal-one"/><span className="lb-line l-horizontal-two"/><span className="lb-line l-branch"/><span className="lb-line l-app-one"/><span className="lb-line l-app-two"/><span className="lb-line l-app-three"/></div>}
-function Callout({type,children}:{type:"tip"|"warn";children:React.ReactNode}){return <div className={`topic-callout ${type}`}><span>{type==="tip"?"✳":"⚠"}</span><div>{children}</div></div>}
-export default function Topic(){return <Shell><div className="topic-detail-page"><div className="topic-docs">
-  <aside className="topic-left"><label className="topic-filter"><span>⌕</span><input aria-label="Filter topics" placeholder="Filter topics"/><kbd>/</kbd></label><div className="topic-tree-group">Foundations</div>{topics.slice(0,6).map((item,i)=><Link key={item} className={i===3?"current":""} href={i===3?"#top":"/academy"}>{item}</Link>)}<div className="topic-tree-group">Data at scale</div>{topics.slice(6,10).map(item=><Link key={item} href="/academy">{item}</Link>)}<div className="topic-tree-group">Distributed systems</div>{topics.slice(10).map(item=><Link key={item} href="/academy">{item}</Link>)}</aside>
-  <article className="topic-main" id="top"><div className="topic-crumbs"><Link href="/">Home</Link><i>/</i><Link href="/academy">System Design</Link><i>/</i><span>Fundamentals</span><i>/</i><span className="crumb-current">Load Balancing</span></div><div className="topic-meta-line"><Badge>BEGINNER</Badge><span>22 min read · Updated Nov 30, 2026</span></div><h1>Load Balancing</h1><p className="topic-deck">A load balancer spreads incoming requests across a pool of servers so that no single machine becomes the bottleneck — and so that one failing machine doesn't take the product down with it.</p>
-  <div className="outcomes-card"><h2>What you'll be able to do</h2><div className="outcomes-list"><span><i>✓</i>Choose between L4 and L7 balancing for a given workload</span><span><i>✓</i>Pick an algorithm: round robin, least connections, hashing</span><span><i>✓</i>Design health checks that don't cause cascading failure</span><span><i>✓</i>Remove the balancer as a single point of failure</span></div></div>
-  <div className="topic-prose"><section id="why"><h2>Why load balancing exists</h2><p>Once a single server can no longer handle peak traffic, you scale <strong>horizontally</strong> by adding more servers. But clients only know one address. The load balancer sits at that address, accepts every connection, and forwards each request to one healthy backend.</p><div className="diagram-card"><div className="diagram-toolbar"><span>Figure 1 · Request path through an L7 balancer</span><div><Link href="/#playground" className="topic-quiet-btn">Open in Playground</Link><Link href="/academy" className="topic-quiet-btn orb-action"><i aria-hidden="true" />Explain this diagram</Link></div></div><LoadDiagram/></div></section>
-  <section id="l4-l7"><h2>L4 vs L7 balancing</h2><p>Balancers differ in <em>how much of the request they read</em>. A Layer 4 balancer only sees IPs and ports; a Layer 7 balancer parses HTTP, so it can route on paths, headers and cookies — at the cost of more CPU per request.</p><div className="topic-table-wrap"><table><thead><tr><th>Property</th><th>Layer 4 (transport)</th><th>Layer 7 (application)</th></tr></thead><tbody><tr><th>Sees</th><td>IP, port, TCP/UDP</td><td>URL, headers, cookies, body</td></tr><tr><th>Routing</th><td>Per connection</td><td>Per request, content-aware</td></tr><tr><th>TLS</th><td>Usually passthrough</td><td>Terminates TLS</td></tr><tr><th>Throughput</th><td>Very high, low latency</td><td>Lower — must parse HTTP</td></tr><tr><th>Examples</th><td>AWS NLB, IPVS, Maglev</td><td>AWS ALB, NGINX, Envoy, HAProxy</td></tr></tbody></table></div></section>
-  <section id="algorithms"><h2>Balancing algorithms</h2><h3 id="round-robin">Round robin and weighted round robin</h3><p>Requests go to servers in turn. Simple and stateless, but it assumes every request costs the same — a long report export and a health ping count equally.</p><h3 id="least-connections">Least connections</h3><p>Send the next request to the server with the fewest open connections. Better when request durations vary, such as WebSockets or file uploads.</p><h3>Consistent hashing</h3><p>Hash a key (user ID, session) onto a ring of servers so the same client keeps landing on the same backend — useful for local caches. See <Link href="/academy" className="inline-topic-link">Consistent Hashing</Link>.</p><div className="topic-code"><div className="code-toolbar"><div><button className="active">nginx.conf</button><button>haproxy.cfg</button><button>envoy.yaml</button></div><button className="copy-code">Copy</button></div><pre><code><span className="code-key">upstream</span> <span className="code-name">app_pool</span> {'{'}{`\n`}    <span className="code-key">least_conn</span>;                     <span className="code-comment"># pick the least-busy server</span>{`\n`}    <span className="code-key">server</span> <span className="code-string">10.0.1.11:8080</span> <span className="code-param">weight=</span><span className="code-number">3</span>;{`\n`}    <span className="code-key">server</span> <span className="code-string">10.0.1.12:8080</span>;{`\n`}    <span className="code-key">server</span> <span className="code-string">10.0.1.13:8080</span> <span className="code-param">max_fails=</span><span className="code-number">3</span> <span className="code-param">fail_timeout=</span><span className="code-number">30s</span>;{`\n`}{'}'}{`\n\n`}<span className="code-key">server</span> {'{'}{`\n`}    <span className="code-key">listen</span> <span className="code-number">443</span> ssl;{`\n`}    <span className="code-key">location</span> <span className="code-string">/api/</span> {'{'} <span className="code-key">proxy_pass</span> <span className="code-string">http://app_pool</span>; {'}'}{`\n`}{'}'}</code></pre></div><Callout type="tip"><strong>Interview tip.</strong> When you draw a balancer, say how <em>it</em> stays up: two instances behind a floating IP (keepalived) or a managed, multi-AZ service. Interviewers listen for this.</Callout></section>
-  <section id="health"><h2>Health checks</h2><p>Active checks poll an endpoint like <code>/healthz</code> every few seconds; passive checks watch real traffic for errors. Keep the health endpoint shallow — if it queries the database, one slow database can mark every server unhealthy at once.</p><Callout type="warn"><strong>Cascading failure.</strong> Removing servers shifts their load to the rest, which then fail their checks too. Cap how many servers can be ejected at once.</Callout></section>
-  <section id="tradeoffs"><h2>Advantages and disadvantages</h2><div className="topic-pros-cons"><div className="surface-card"><h3>Advantages</h3><ul><li>Horizontal scale without client changes</li><li>Zero-downtime deploys via draining</li><li>Central place for TLS and rate limits</li></ul></div><div className="surface-card"><h3>Disadvantages</h3><ul><li>Another hop of latency</li><li>Can become a single point of failure</li><li>Sticky sessions undermine even spread</li></ul></div></div></section>
-  <section id="real-world"><h2>Real-world applications</h2><p>Google's Maglev balances at L4 with consistent hashing across commodity machines; Netflix uses Zuul and client-side balancing via service discovery; most teams on AWS pair an ALB for HTTP with an NLB for raw TCP.</p></section>
-  <section id="mistakes"><h2>Common mistakes</h2><ol><li>Storing sessions in server memory, then needing sticky sessions to survive.</li><li>Deep health checks that fail when a shared dependency is slow.</li><li>Forgetting connection draining, so deploys drop in-flight requests.</li></ol></section>
-  <section id="interview"><h2>Interview questions</h2><div className="topic-quiz-list">{quiz.map(([question,difficulty])=><div className="topic-quiz-row" key={question}><span>{question}</span><Badge tone={difficulty.toLowerCase()}>{difficulty}</Badge></div>)}</div></section></div>
-  <div className="topic-quiz-cta"><div><b>Check your understanding</b><span>8 questions · about 6 minutes · no sign-in</span></div><Link href="/topics/load-balancing#interview" className="topic-primary-btn">Take the quiz</Link></div><div className="topic-pager"><Link href="/academy"><small>← Previous</small><b>Vertical vs Horizontal Scaling</b></Link><Link href="/academy"><small>Next →</small><b>Caching</b></Link></div></article>
-  <aside className="topic-right"><div><div className="topic-aside-label">On this page</div><nav className="topic-toc">{toc.map(([id,label],i)=><a className={i===0?"current":""} href={`#${id}`} key={id}>{label}</a>)}</nav></div><div className="orb-prompt-card"><div><i aria-hidden="true" /><b>Ask ORB about this page</b></div><Link href="/academy">Explain like I'm a beginner</Link><Link href="/academy">Compare L4 and L7</Link><Link href="/academy">Give me an interview question</Link></div><div><div className="topic-aside-label">Related</div><div className="topic-related-links"><Link href="/academy">Consistent Hashing</Link><Link href="/academy">Rate Limiting</Link><Link href="/academy">Circuit Breakers</Link></div></div><div className="topic-aside-meta"><span>22 min read</span><span>6 diagrams · 1 quiz</span><span>Playground: Design Rate Limiter</span></div></aside>
-  </div><Link href="/academy" className="topic-orb-fab"><i aria-hidden="true" />Ask ORB<kbd>⌘J</kbd></Link></div></Shell>}
+export const metadata: Metadata = { title: "Load Balancing" };
+
+const sections = [
+  ["why", "Why load balancing exists"], ["l4-l7", "L4 vs L7 balancing"],
+  ["algorithms", "Balancing algorithms"], ["round-robin", "Round robin"],
+  ["least-connections", "Least connections"], ["health", "Health checks"],
+  ["tradeoffs", "Advantages and disadvantages"], ["real-world", "Real-world applications"],
+  ["mistakes", "Common mistakes"], ["interview", "Interview questions"],
+];
+
+const outcomes = [
+  "Choose between L4 and L7 balancing for a given workload",
+  "Pick an algorithm: round robin, least connections, or hashing",
+  "Design health checks that avoid cascading failure",
+  "Remove the balancer as a single point of failure",
+];
+const comparison = [
+  ["Sees", "IP, port, TCP/UDP", "URL, headers, cookies, body"],
+  ["Routing", "Per connection", "Per request, content-aware"],
+  ["TLS", "Usually passthrough", "Can terminate TLS"],
+  ["Throughput", "Very high, low latency", "More CPU to parse HTTP"],
+  ["Examples", "AWS NLB, IPVS, Maglev", "AWS ALB, NGINX, Envoy, HAProxy"],
+];
+const questions = [
+  ["How would you make the load balancer itself highly available?", "Medium"],
+  ["When would you choose L4 over L7?", "Easy"],
+  ["Design balancing for 1M concurrent WebSocket connections.", "Hard"],
+];
+
+function RequestDiagram() {
+  return <figure className={styles.diagram}>
+    <figcaption>Request path through an L7 balancer</figcaption>
+    <div className={styles.flow}>
+      <div className={styles.node}><NavSymbol name="network"/><strong>Clients</strong><small>HTTPS · port 443</small></div>
+      <span className={styles.connector} aria-hidden="true">↓</span>
+      <div className={styles.node}><NavSymbol name="layers"/><strong>Load balancer</strong><small>TLS termination · L7</small></div>
+      <div className={styles.pool}>
+        {["12 connections", "9 connections", "Failed health check"].map((detail, i) =>
+          <div className={styles.server} key={detail}>
+            <strong>app-{i + 1}</strong><span>{i < 2 ? "Healthy" : "Offline"}</span><small>{detail}</small>
+          </div>)}
+      </div>
+    </div>
+    <div className={styles.diagramActions}>
+      <OrbPrompt prompt="Walk me through the L7 load balancing diagram. How does a client request reach app-1 or app-2, and why is app-3 excluded after its health check fails?">Explain this diagram</OrbPrompt>
+      <Link href="/playground">Open Playground <NavSymbol name="arrow"/></Link>
+    </div>
+  </figure>;
+}
+
+function Contents() {
+  const links = <nav aria-label="Lesson sections">{sections.map(([id, name]) => <a key={id} href={`#${id}`}>{name}</a>)}</nav>;
+  return <aside className={styles.contents}>
+    <div className={styles.desktopContents}><h2>On this page</h2>{links}</div>
+    <details className={styles.mobileContents}><summary>On this page</summary>{links}</details>
+  </aside>;
+}
+
+export default function LoadBalancingLesson() {
+  return <Shell><div className={`lesson-page ${styles.page}`}><HomeChatbot>
+    <section id="top" className={hero.hero} aria-labelledby="lesson-title">
+      <div className={hero.wrap}>
+        <nav className={styles.crumbs} aria-label="Breadcrumb">
+          <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/academy">System Design</Link>
+          <span aria-hidden="true">/</span><span aria-current="page">Load Balancing</span>
+        </nav>
+        <div className={hero.layout}>
+          <div className={hero.copy}>
+            <span className={hero.eyebrow}>Fundamentals · Beginner</span>
+            <h1 id="lesson-title">Load <em>Balancing</em></h1>
+            <p>A load balancer spreads incoming requests across a pool of servers. It keeps one machine from becoming a bottleneck and routes traffic around servers that fail.</p>
+            <div className={styles.meta}>22 min read · Updated <time dateTime="2026-11-30">Nov 30, 2026</time></div>
+            <HeroSocialLinks/>
+          </div>
+          <RequestDiagram/>
+        </div>
+      </div>
+    </section>
+    <div className={styles.layout}>
+      <Contents/>
+      <article className={styles.article} aria-labelledby="lesson-title">
+        <section><h2>What you’ll be able to do</h2>
+          <ul className={styles.outcomes}>{outcomes.map(item => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
+        </section>
+        <section id="why"><h2>Why load balancing exists</h2>
+          <p>Once a single server can no longer handle peak traffic, you scale <strong>horizontally</strong> by adding more servers. But clients only know one address. The load balancer sits at that address, accepts every connection, and forwards each request to one healthy backend.</p>
+        </section>
+        <section id="l4-l7"><h2>L4 vs L7 balancing</h2>
+          <p>Balancers differ in how much of the request they read. A Layer 4 balancer sees IP addresses and ports. A Layer 7 balancer parses HTTP, so it can route on paths, headers and cookies, at the cost of more CPU per request.</p>
+          <div className={styles.tableWrap} role="region" aria-label="Layer 4 and Layer 7 comparison" tabIndex={0}>
+            <table><thead><tr><th scope="col">Property</th><th scope="col">Layer 4 (transport)</th><th scope="col">Layer 7 (application)</th></tr></thead>
+              <tbody>{comparison.map(([label, l4, l7]) => <tr key={label}><th scope="row">{label}</th><td>{l4}</td><td>{l7}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+        <section id="algorithms"><h2>Balancing algorithms</h2>
+          <h3 id="round-robin">Round robin and weighted round robin</h3>
+          <p>Requests go to servers in turn. A long report export and a health ping count equally. Weighted round robin gives a larger share of requests to servers with more capacity.</p>
+          <h3 id="least-connections">Least connections</h3>
+          <p>Send the next request to the server with the fewest open connections. This works well when connection durations vary, as with WebSockets or file uploads.</p>
+          <ConfigExample/>
+          <h3>Consistent hashing</h3>
+          <p>Hash a key, such as a user ID or session, onto a ring of servers so the same client keeps landing on the same backend. This is useful for local caches. <Link href="/academy#consistent-hashing">Find Consistent Hashing in the Academy.</Link></p>
+          <div className={styles.note}><strong>Interview tip</strong><p>When you draw a balancer, explain how it stays up. Consider two instances behind a floating IP or a managed service across availability zones.</p></div>
+        </section>
+        <section id="health"><h2>Health checks</h2>
+          <p>Active checks poll an endpoint like <code>/healthz</code> every few seconds. Passive checks watch real traffic for errors. Keep the health endpoint shallow. If it queries the database, one slow database can mark every server unhealthy at once.</p>
+          <div className={styles.warning}><strong>Cascading failure</strong><p>Removing servers shifts their load to the rest, which can then fail their checks too. Cap how many servers can be ejected at once.</p></div>
+        </section>
+        <section id="tradeoffs"><h2>Advantages and disadvantages</h2>
+          <div className={styles.pair}>
+            <div><h3>Advantages</h3><ul><li>Horizontal scale without client changes</li><li>Zero-downtime deploys via draining</li><li>Central place for TLS and rate limits</li></ul></div>
+            <div><h3>Disadvantages</h3><ul><li>Another hop of latency</li><li>Can become a single point of failure</li><li>Sticky sessions can spread load unevenly</li></ul></div>
+          </div>
+        </section>
+        <section id="real-world"><h2>Real-world applications</h2><p>Google’s Maglev balances at L4 with consistent hashing across commodity machines. Netflix’s Zuul is an example of application-layer routing. On AWS, an ALB can handle HTTP traffic while an NLB handles raw TCP connections.</p></section>
+        <section id="mistakes"><h2>Common mistakes</h2><ol className={styles.mistakes}>
+          <li>Storing sessions in server memory, then relying on sticky sessions.</li>
+          <li>Running deep health checks that fail when a shared dependency is slow.</li>
+          <li>Forgetting connection draining, so deploys drop in-flight requests.</li>
+        </ol><a className={styles.textLink} href="#interview">Review interview questions ↓</a></section>
+        <section id="interview"><h2>Interview questions</h2><ul className={styles.questions}>
+          {questions.map(([question, level]) => <li key={question}><span>{question}</span><small>{level}</small></li>)}
+        </ul></section>
+        <section className={styles.prompts}><h2>Ask ORB about this lesson</h2>
+          <div><OrbPrompt prompt="Explain load balancing to me as a beginner.">Explain like I’m a beginner</OrbPrompt>
+            <OrbPrompt prompt="Compare L4 and L7 load balancing. When should I choose each one?">Compare L4 and L7</OrbPrompt>
+            <OrbPrompt prompt="Give me a system design interview question about load balancing.">Give me an interview question</OrbPrompt></div>
+        </section>
+        <nav className={hero.actions} aria-label="Continue learning">
+          <Link href="/academy">Back to the Academy <NavSymbol name="arrow"/></Link>
+          <Link href="/learning-paths/beginner-to-advanced">Back to the learning path <NavSymbol name="arrow"/></Link>
+        </nav>
+      </article>
+    </div>
+  </HomeChatbot></div></Shell>;
+}
