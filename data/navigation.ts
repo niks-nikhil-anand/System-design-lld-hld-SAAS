@@ -15,7 +15,7 @@ export const searchPages = [
   { label: "Learning Paths", href: learningPath, terms: "curriculum guided study" },
   { label: "The Transactional Outbox", href: "/blog/transactional-outbox", terms: "Blogs database transactions messaging events" },
   { label: "Beginner to Advanced System Design", href: learningPath + "/beginner-to-advanced", terms: "Learning path foundations architecture" },
-  ...navigation,
+  ...navigation.map(page => ({ ...page, label: page.href === "/academy" ? "System Design Academy" : page.label })),
 ];
 
 export function activeSection(pathname: string) {
