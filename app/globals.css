@@ -4,7 +4,12 @@
   --home-gutter: clamp(20px, 5vw, 74px);
   --home-section-space: clamp(48px, 5.5vw, 80px);
   --home-grid-gap: clamp(16px, 1.4vw, 24px);
-  --home-card-surface: linear-gradient(140deg, #1b1a30, #101322 80%);
+  --home-card-surface: linear-gradient(140deg, #1b1a30, #101322 80%) padding-box,
+    linear-gradient(115deg, #9870c46b, #484a7266 50%, #3998b35c) border-box;
+  --home-card-hover: linear-gradient(140deg, #211e38, #12182b 80%) padding-box,
+    linear-gradient(115deg, #b385e6b3, #6267ab99 50%, #58bed0a6) border-box;
+  --home-card-shadow: inset 0 1px #ffffff05, 0 4px 18px #03051226;
+  --home-card-hover-shadow: inset 0 1px #ffffff0a, 0 8px 24px #5d43951f;
   --home-card-pad: clamp(16px, 1.7vw, 24px);
   --home-radius: 15px;
   --home-ink: #f9f8ff;
