@@ -1,8 +1,10 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { site } from "@/data/site";
+import { FormEvent, KeyboardEvent, ReactNode, createContext, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { OrbIcon, OrbScene, VoiceWaveform } from "./orb-voice-art";
+import launcherStyles from "./orb-launcher.module.css";
 import "./orb-voice.css";
 
 type Message = {
@@ -176,7 +178,31 @@ async function consumeEventStream(
   }
 }
 
-export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?: boolean }) {
+const OrbPromptContext = createContext<((prompt: string, opener: HTMLButtonElement) => void) | null>(null);
+
+export function OrbPrompt({ prompt, children }: { prompt: string; children: ReactNode }) {
+  const openPrompt = useContext(OrbPromptContext);
+  return <button type="button" aria-haspopup="dialog" aria-controls="orb-chat-panel"
+    onClick={event => openPrompt?.(prompt, event.currentTarget)}>{children}</button>;
+}
+
+const launcherPrompts = [
+  "Ask ORB",
+  "Untangle a tricky question",
+  "Learn system design",
+  "Explore a trade-off",
+  "Practice an interview",
+];
+
+function HomepageLauncherPrompt() {
+  const [index, setIndex] = useState(0);
+  return <span className={launcherStyles.prompt} aria-hidden="true"
+    onAnimationIteration={() => setIndex(current => (current + 1) % launcherPrompts.length)}>
+    <span className={launcherStyles.label}>{launcherPrompts[index]}<kbd>⌘J</kbd></span>
+  </span>;
+}
+
+export function HomeChatbot({ homepage = false, children }: { homepage?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -200,6 +226,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
   const cancelRequested = useRef(false);
   const panelRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
+  const inlineTriggerRef = useRef<HTMLButtonElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
@@ -239,31 +266,35 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
   }, [messages, loading, open, minimized]);
 
   useEffect(() => {
-    if (open && !minimized) inputRef.current?.focus();
-  }, [open, minimized]);
-
-  useEffect(() => () => {
-    controllerRef.current?.abort();
-    cleanupVoiceResources();
-  }, []);
-
-  useEffect(() => {
-    function onGlobalKeyDown(event: globalThis.KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
-        event.preventDefault();
-        if (open && !minimized) closeChat();
-        else { setOpen(true); setMinimized(false); }
-      } else if (event.key === "Escape" && open && !minimized) {
-        closeChat();
-      }
-    }
-    document.addEventListener("keydown", onGlobalKeyDown);
-    return () => document.removeEventListener("keydown", onGlobalKeyDown);
+    if (open && !minimized) inputRef.current?.focus({ preventScroll: true });
   }, [open, minimized]);
 
   useEffect(() => {
     if (voiceMode && !minimized) panelRef.current?.focus({ preventScroll: true });
   }, [voiceMode, minimized]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const panel = panelRef.current;
+    if (!open || minimized || !panel || !viewport) return;
+    // Some mobile keyboards resize only the visual viewport.
+    function updateBounds() {
+      if (!viewport || !panel) return;
+      const keyboardVisible = viewport.scale === 1 && window.innerHeight - viewport.height > 1;
+      panel.toggleAttribute("data-compact-keyboard", keyboardVisible && viewport.height < 400);
+      panel.style.setProperty("--orb-viewport-height", keyboardVisible ? `${viewport.height}px` : "");
+      panel.style.setProperty("--orb-viewport-top", keyboardVisible ? `${viewport.offsetTop}px` : "");
+      const bottom = window.innerHeight - viewport.height - viewport.offsetTop;
+      panel.style.setProperty("--orb-bottom-inset", keyboardVisible ? `${Math.max(0, bottom)}px` : "");
+    }
+    updateBounds();
+    viewport.addEventListener("resize", updateBounds);
+    viewport.addEventListener("scroll", updateBounds);
+    return () => {
+      viewport.removeEventListener("resize", updateBounds);
+      viewport.removeEventListener("scroll", updateBounds);
+    };
+  }, [open, minimized]);
 
   function closeChat() {
     leaveVoiceMode();
@@ -274,9 +305,11 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
   }
 
   function toggleChat() {
+    if (open && !minimized) { closeChat(); return; }
+    if (!minimized && children) setDraft("");
     openerRef.current = launcherRef.current;
-    if (open && !minimized) closeChat();
-    else { setOpen(true); setMinimized(false); }
+    setOpen(true);
+    setMinimized(false);
   }
 
   function setVoiceStateSafe(next: VoiceState) {
@@ -293,6 +326,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
     meterFrameRef.current = null;
     restartRecognitionRef.current = false;
     recognitionStartedRef.current = false;
+    finalTranscriptRef.current = "";
     const recognition = recognitionRef.current;
     recognitionRef.current = null;
     try { recognition?.abort(); } catch { /* Recognition may already be stopped. */ }
@@ -335,7 +369,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
   function returnToTextChat() {
     leaveVoiceMode();
     setVoiceTranscript("");
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }
 
   function reportVoiceError(message: string) {
@@ -704,7 +738,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
       if (isVoiceRequest && voiceActiveRef.current) finishVoiceResponse();
       const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, status: undefined, time } : message));
-      setDraft((current) => current === userMessage.content ? "" : current);
+      if (!isVoiceRequest) setDraft((current) => current === userMessage.content ? "" : current);
       setPhase("completed");
     } catch (cause) {
       if (cancelRequested.current) {
@@ -716,7 +750,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
         ? "That took longer than expected. Check your connection and retry."
         : cause instanceof Error ? cause.message : "Something went wrong. Please try again.";
       setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: message.content || detail, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), status: "error", retry: true } : message));
-      setDraft(userMessage.content);
+      if (!isVoiceRequest) setDraft(userMessage.content);
       setPhase("error");
       setError(detail);
       if (isVoiceRequest && voiceActiveRef.current) {
@@ -775,7 +809,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
     setError("");
     setMode(null);
     setPhase("idle");
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -789,6 +823,28 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
       sendMessage(draft);
     }
   }
+
+  const disconnectChat = useEffectEvent(() => {
+    leaveVoiceMode();
+    controllerRef.current?.abort();
+  });
+
+  useEffect(() => () => disconnectChat(), []);
+
+  const onGlobalKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
+      event.preventDefault();
+      toggleChat();
+    } else if (event.key === "Escape" && open && !minimized) {
+      closeChat();
+    }
+  });
+
+  useEffect(() => {
+    const handleKey = (event: globalThis.KeyboardEvent) => onGlobalKeyDown(event);
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
 
   const voiceStatus = voiceError ? "unavailable" : voiceMuted && voiceState === "idle" ? "muted" : voiceState;
   const voiceHelp = {
@@ -804,13 +860,32 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
   const showSuggestions = messages.length === 1 || (lastMessage?.role === "assistant" && !lastMessage.retry && lastMessage.status !== "thinking" && lastMessage.status !== "streaming" && !loading);
 
   return <>
-    {showInlineTrigger && <button className="orb-showcase-trigger" type="button" aria-controls="orb-chat-panel" aria-expanded={open && !minimized}
-      onClick={event => { openerRef.current = event.currentTarget; setOpen(true); setMinimized(false); }}>
-      See ORB in action <span aria-hidden="true">→</span>
-    </button>}
-    <button ref={launcherRef} className={`orb-chat-launcher${open && !minimized ? " is-open" : ""}`} type="button" aria-label={open && !minimized ? "Close ORB chat" : "Open ORB chat"} aria-expanded={open && !minimized} aria-controls="orb-chat-panel" onClick={toggleChat}>
-      {open && !minimized ? <span className="orb-launcher-close" aria-hidden="true">×</span> : <><i aria-hidden="true" /><span>Ask ORB</span><kbd>⌘J</kbd><b className="orb-launcher-pulse" aria-hidden="true"/></>}
-    </button>
+    {children && <OrbPromptContext.Provider value={(prompt, opener) => {
+      openerRef.current = opener;
+      if (voiceMode) leaveVoiceMode();
+      setDraft(prompt);
+      setOpen(true);
+      setMinimized(false);
+      requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+    }}>{children}</OrbPromptContext.Provider>}
+    <>
+      {homepage && <button ref={inlineTriggerRef} className="orb-showcase-trigger" type="button"
+        onClick={() => {
+          openerRef.current = inlineTriggerRef.current;
+          setOpen(true);
+          setMinimized(false);
+        }}
+        aria-controls="orb-chat-panel" aria-expanded={open && !minimized}>
+        See ORB in action <span aria-hidden="true">→</span>
+      </button>}
+      <button ref={launcherRef} className={`orb-chat-launcher ${open && !minimized ? "is-open" : homepage ? launcherStyles.home : ""}`} type="button" onClick={toggleChat}
+        aria-label={open && !minimized ? "Close ORB chat" : "Open ORB chat"} aria-expanded={open && !minimized} aria-controls="orb-chat-panel">
+        {open && !minimized ? <span className="orb-launcher-close" aria-hidden="true">×</span> : <>
+          <i aria-hidden="true" />
+          {homepage ? <HomepageLauncherPrompt/> : <><span>Ask ORB</span><kbd>⌘J</kbd><b className="orb-launcher-pulse" aria-hidden="true"/></>}
+        </>}
+      </button>
+    </>
     {open && <>
       {!minimized && <button className="orb-chat-dismiss" type="button" aria-label="Close ORB chat" tabIndex={-1} onClick={closeChat} />}
       <section id="orb-chat-panel" ref={panelRef} tabIndex={-1} className={`orb-chat-panel${voiceMode ? " orb-voice-panel" : ""}${minimized ? " is-minimized" : ""}${expanded ? " is-expanded" : ""}`} role="dialog" aria-label={voiceMode ? "ORB voice session" : "Chat with ORB"} aria-hidden={minimized}>
@@ -823,7 +898,7 @@ export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?:
             <button type="button" aria-label="Close chat" title="Close" onClick={closeChat}>{voiceMode ? <OrbIcon name="close"/> : "×"}</button>
           </div>
         </header>
-        <div className="orb-panel-context"><span>{voiceMode ? <OrbIcon name="audio"/> : "⌁"}</span> STRATUM ENGINEERING GUIDE <i>•</i> {voiceMode ? `VOICE ${voiceStatus.toUpperCase()}` : phase === "thinking" ? "THINKING" : phase === "streaming" ? "STREAMING" : phase === "error" ? "RETRY AVAILABLE" : mode === "ai" ? "AI READY" : "PREVIEW MODE"}</div>
+        <div className="orb-panel-context"><span>{voiceMode ? <OrbIcon name="audio"/> : "⌁"}</span> {site.name.toUpperCase()} ENGINEERING GUIDE <i>•</i> {voiceMode ? `VOICE ${voiceStatus.toUpperCase()}` : phase === "thinking" ? "THINKING" : phase === "streaming" ? "STREAMING" : phase === "error" ? "RETRY AVAILABLE" : mode === "ai" ? "AI READY" : "PREVIEW MODE"}</div>
         {voiceMode ? <div className="orb-voice-view" data-state={voiceStatus}>
           <div className="orb-voice-stage">
             <OrbScene/>
