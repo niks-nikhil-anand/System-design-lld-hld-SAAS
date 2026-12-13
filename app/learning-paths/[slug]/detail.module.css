@@ -31,3 +31,27 @@
   .route li { flex-direction: row; text-align: left; }
   .route li + li::before { top: -12px; left: 26px; height: 12px; width: 0; border: 0; border-left: 1px dashed #78749e; }
 }
+
+:is(.summary, .outcomes li, .modules li) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.summary, .outcomes li, .modules li):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.summary, .outcomes li, .modules li):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.summary, .outcomes li, .modules li) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.summary, .outcomes li, .modules li) { transition: none; transform: none; }
+}
