@@ -1,5 +1,7 @@
 "use client";
 
+import { HeroSocialLinks } from "@/components/hero-social-links";
+import { site } from "@/data/site";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -33,11 +35,12 @@ function CompanyHero() {
           <h1 id="companies-title">Know the company.<br/><em>Show how you think.</em></h1>
           <p>Explore sample interview paths, practice questions, and focused prep topics for the engineering teams you want to join.</p>
           <div className={hero.actions}><a href="#co-discovery-title">Explore company guides <NavSymbol name="arrow"/></a></div>
+          <HeroSocialLinks/>
           <div className={hero.trust}>{companyPrep.length} company guides · Free to explore</div>
         </div>
         <div className={styles.art} aria-hidden="true">
           <div className={styles.orbit}/>
-          <div className={styles.book}><small>Stratum</small><b>Interview<br/>Playbook</b><NavSymbol name="book"/></div>
+          <div className={styles.book}><small>{site.name}</small><b>Interview<br/>Playbook</b><NavSymbol name="book"/></div>
           <span className={styles.coding}><NavSymbol name="code"/>Coding</span>
           <span className={styles.design}><NavSymbol name="network"/>System design</span>
           <span className={styles.behavioral}><NavSymbol name="cluster"/>Behavioral</span>
