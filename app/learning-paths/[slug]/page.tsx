@@ -1,4 +1,126 @@
-import Link from "next/link";import {Shell,Eyebrow,ButtonLink} from "@/components/site";
-export function generateStaticParams(){return [{slug:"beginner-to-advanced"}]}
-const modules=[['01','Start with the request','Networking, DNS, HTTP, and the path from client to server.','4 TOPICS','FOUNDATIONS'],['02','One server is never enough','Load balancing, health checks, and horizontal scale.','5 TOPICS','TRAFFIC & COMPUTE'],['03','Keep the hot path fast','Caching, CDNs, and making repeated reads inexpensive.','4 TOPICS','PERFORMANCE'],['04','Store data with intent','Indexes, replication, partitioning, and data choices.','6 TOPICS','DATA AT SCALE'],['05','Expect partial failure','Queues, retries, consistency, and graceful recovery.','7 TOPICS','DISTRIBUTED SYSTEMS'],['06','Bring it all together','Design a complete system and explain its trade-offs.','3 CHALLENGES','CAPSTONE']];
-export default async function PathDetail({params}:{params:Promise<{slug:string}>}){const {slug}=await params;return <Shell><div className="path-detail"><div className="path-detail-main"><div className="breadcrumbs"><Link href="/">Home</Link><span>/</span><Link href="/learning-paths">Learning paths</Link><span>/</span><span>Beginner to Advanced</span></div><div className="detail-label"><span>STRATUM LEARNING PATH</span><i/> SELF-PACED <i/> 6 WEEKS</div><h1 className="page-title">Beginner to Advanced<br/><span className="accent">System Design</span></h1><p className="path-detail-deck">Build a working mental model of how modern software systems are designed. Start with the request, follow the data, and learn how to handle growth and failure.</p><div className="path-author"><span className="byline-avatar">S</span><span>STRATUM EDITORIAL</span><i/> UPDATED OCT 2025</div><div className="path-hero-art"><span>YOUR ROUTE THROUGH THE SYSTEM</span><div className="route-art"><div><i>01</i><b>Request</b><small>NETWORKING</small></div><em/><div><i>02</i><b>Traffic</b><small>LOAD BALANCING</small></div><em/><div><i>03</i><b>Data</b><small>STORAGE</small></div><em/><div><i>04</i><b>Scale</b><small>ARCHITECTURE</small></div></div><small>FOUNDATIONS → SYSTEM DESIGN</small></div><div className="path-detail-prose"><div className="prose-index">THE OUTCOME</div><h2>What you’ll learn</h2><p>By the end, you’ll be able to break a system into its core components, reason about bottlenecks, and explain the trade-offs behind an architecture.</p><div className="outcomes-grid"><div><span>01</span><b>Trace a request</b><p>Understand the journey from client to database.</p></div><div><span>02</span><b>Design for growth</b><p>Know where to add capacity as demand rises.</p></div><div><span>03</span><b>Reason about failure</b><p>Build around timeouts, retries, and partial outages.</p></div></div><div className="modules-heading"><div><div className="prose-index">THE CURRICULUM</div><h2>Modules</h2></div><span>06 MODULES <i/> 29 TOPICS</span></div><div className="module-list">{modules.map(([n,title,copy,count,category],i)=><Link href="/topics/load-balancing" className={`module-row ${i===0?'module-open':''}`} key={n}><span className="module-num">{n}</span><span className="module-main"><small>{category}</small><b>{title}</b><span>{copy}</span><em>{count}　·　{20+i*5} MIN</em></span><span className="module-expand">{i===0?'−':'+'}</span></Link>)}</div></div></div><aside className="path-sticky"><div className="path-sticky-card"><span className="sticky-kicker">YOUR LEARNING ROUTE</span><h3>Beginner to Advanced System Design</h3><div className="sticky-metrics"><span>06 MODULES</span><i/><span>~ 6 WEEKS</span></div><div className="sticky-progress"><span>YOUR PROGRESS <b>0%</b></span><i/></div><ButtonLink href="/topics/load-balancing">Start this path</ButtonLink><small>Self-paced · Free to explore</small></div><div className="path-sticky-note"><span>✳</span><p>Pick up where you left off. Your progress stays with you.</p></div></aside></div><section className="path-related"><div><Eyebrow>KEEP EXPLORING</Eyebrow><h2>One idea leads to another.</h2></div><Link href="/topics/load-balancing">Start with Load balancing <span>↗</span></Link><Link href="/academy">Browse the academy <span>↗</span></Link></section></Shell>}
+import { HeroSocialLinks } from "@/components/hero-social-links";
+import { site } from "@/data/site";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import hero from "@/components/home-hero.module.css";
+import { HomeChatbot } from "@/components/home-chatbot";
+import { NavSymbol } from "@/components/nav-symbol";
+import { Shell } from "@/components/site";
+import paths from "../paths.module.css";
+import styles from "./detail.module.css";
+
+const slug = "beginner-to-advanced";
+const title = "Beginner to Advanced System Design";
+export const metadata: Metadata = { title };
+export function generateStaticParams() { return [{ slug }]; }
+
+type CurriculumModule = {
+  category: string;
+  title: string;
+  summary: string;
+  count: number;
+  unit: "topics" | "challenges";
+  minutes: number;
+  lesson?: { title: string; href: string };
+};
+
+const modules: CurriculumModule[] = [
+  { category: "Foundations", title: "Start with the request", summary: "Networking, DNS, HTTP, and the path from client to server.", count: 4, unit: "topics", minutes: 20 },
+  { category: "Traffic & compute", title: "One server is never enough", summary: "Load balancing, health checks, and horizontal scale.", count: 5, unit: "topics", minutes: 25, lesson: { title: "Load balancing", href: "/topics/load-balancing" } },
+  { category: "Performance", title: "Keep the hot path fast", summary: "Caching, CDNs, and making repeated reads inexpensive.", count: 4, unit: "topics", minutes: 30 },
+  { category: "Data at scale", title: "Store data with intent", summary: "Indexes, replication, partitioning, and data choices.", count: 6, unit: "topics", minutes: 35 },
+  { category: "Distributed systems", title: "Expect partial failure", summary: "Queues, retries, consistency, and graceful recovery.", count: 7, unit: "topics", minutes: 40 },
+  { category: "Capstone", title: "Bring it all together", summary: "Design a complete system and explain its trade-offs.", count: 3, unit: "challenges", minutes: 45 },
+];
+const totals = { topics: 0, challenges: 0 };
+for (const { unit, count } of modules) totals[unit] += count;
+
+const stages = [
+  ["network", "Request", "Networking"],
+  ["server", "Traffic", "Load balancing"],
+  ["database", "Data", "Storage"],
+  ["layers", "Scale", "Architecture"],
+] as const;
+const outcomes = [
+  ["Trace a request", "Understand the journey from client to database."],
+  ["Design for growth", "Know where to add capacity as demand rises."],
+  ["Reason about failure", "Build around timeouts, retries, and partial outages."],
+];
+
+export default async function PathDetail({ params }: { params: Promise<{ slug: string }> }) {
+  if ((await params).slug !== slug) notFound();
+
+  return <Shell>
+    <div className={`learning-paths-page ${paths.page}`}>
+      <section className={hero.hero} aria-labelledby="path-title">
+        <div className={hero.wrap}>
+          <nav className={`${paths.crumbs} ${styles.crumbs}`} aria-label="Breadcrumb">
+            <Link href="/">Home</Link><span aria-hidden="true">/</span>
+            <Link href="/learning-paths">Learning paths</Link><span aria-hidden="true">/</span>
+            <span aria-current="page">Beginner to Advanced</span>
+          </nav>
+          <div className={hero.layout}>
+            <div className={hero.copy}>
+              <span className={hero.eyebrow}>Self-paced learning path</span>
+              <h1 id="path-title">Beginner to Advanced <em>System Design</em></h1>
+              <p>Build a working mental model of how modern software systems are designed. Start with the request, follow the data, and learn how to handle growth and failure.</p>
+              <div className={styles.facts}>{modules.length} modules · About 6 weeks</div>
+              <small className={styles.byline}>{site.name} Editorial · Updated October 2025</small>
+              <HeroSocialLinks/>
+            </div>
+            <ol className={`${paths.steps} ${styles.route}`} aria-label="Your route through the system">
+              {stages.map(([icon, name, subject]) => <li key={name}>
+                <span className={paths.node}><NavSymbol name={icon}/></span>
+                <div><strong>{name}</strong><small>{subject}</small></div>
+              </li>)}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <div className={`${paths.section} ${styles.layout}`}>
+        <aside className={styles.summary} aria-label="Path summary">
+          <span className={paths.label}>Your learning route</span>
+          <h2>{title}</h2>
+          <p>{modules.length} modules · About 6 weeks</p>
+          <div className={hero.actions}><a href="#modules">View modules <NavSymbol name="arrow"/></a></div>
+        </aside>
+        <div className={styles.syllabus}>
+          <section aria-labelledby="outcomes">
+            <h2 id="outcomes">What you’ll learn</h2>
+            <p>By the end, you’ll be able to break a system into its core components, reason about bottlenecks, and explain the trade-offs behind an architecture.</p>
+            <ul className={styles.outcomes}>{outcomes.map(([name, copy]) => <li key={name}>
+              <h3>{name}</h3><p>{copy}</p>
+            </li>)}</ul>
+          </section>
+          <section aria-labelledby="modules">
+            <h2 id="modules" className={styles.target} tabIndex={-1}>Modules</h2>
+            <p>{modules.length} modules · {totals.topics} topics · {totals.challenges} challenges</p>
+            <ol className={styles.modules}>{modules.map((module, index) => <li key={module.title}>
+              <span className={styles.number} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <span className={paths.label}>{module.category}</span>
+                <h3>{module.title}</h3>
+                <p>{module.summary}</p>
+                <div className={styles.facts}>{module.count} {module.unit} · {module.minutes} min</div>
+                {module.lesson && <Link className={paths.pathLink} href={module.lesson.href}>Read the {module.lesson.title.toLowerCase()} lesson <NavSymbol name="arrow"/></Link>}
+              </div>
+            </li>)}</ol>
+          </section>
+        </div>
+      </div>
+
+      <section className={paths.band} aria-labelledby="related-title">
+        <div className={paths.section}>
+          <h2 id="related-title">Keep exploring</h2>
+          <div className={hero.actions}>
+            <Link href="/academy">Browse the academy <NavSymbol name="arrow"/></Link>
+            <Link href="/learning-paths">Back to learning paths <NavSymbol name="arrow"/></Link>
+          </div>
+        </div>
+      </section>
+      <HomeChatbot/>
+    </div>
+  </Shell>;
+}
