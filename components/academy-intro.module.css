@@ -1,32 +1,6 @@
-.hero {
-  position: relative;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 84% 70%, #161e45, transparent 54%), linear-gradient(125deg, #0e0c1d, var(--home-night) 70%);
-  color: var(--home-ink);
-  border-bottom: 1px solid #2c2e48;
-}
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(#9190dc44 1px, transparent 1.5px) 0 0 / 26px 26px;
-  mask-image: radial-gradient(ellipse at 80% 50%, black, transparent 55%);
-}
-.heroInner {
-  display: grid;
-  grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr);
-  align-items: center;
-  gap: clamp(28px,5vw,74px);
-  padding-block: clamp(44px,5.6vw,88px);
-}
 .crumbs { display: flex; align-items: center; gap: 10px; color: var(--home-copy); font-size: 13px; }
 .crumbs a:hover { text-decoration: underline; }
-.hero h1 { margin: 18px 0 14px; font-size: clamp(44px,4.4vw,70px); font-weight: 630; line-height: 1.045; letter-spacing: -.057em; }
-.hero h1 em { font-style: normal; color: #b49bff; background: linear-gradient(95deg,#c381ff,#9492ff 48%,#44cdf7); background-clip: text; -webkit-text-fill-color: transparent; }
-.hero p, .card p { margin: 0; color: var(--home-copy); line-height: 1.6; }
-.hero p { max-width: 52ch; font-size: clamp(16px,1.22vw,19px); }
+.card p { margin: 0; color: var(--home-copy); line-height: 1.6; }
 .searchArea { min-width: 0; }
 .searchLabel { display: block; margin-bottom: 10px; color: #cdbaef; font: 500 11px/1.5 var(--mono); letter-spacing: .075em; text-transform: uppercase; }
 .searchBox { display: flex; align-items: center; gap: 12px; min-height: 52px; border: 1px solid #595372; border-radius: var(--home-radius); padding-inline: 16px; background: #111322; box-shadow: 0 5px 20px #04040d33; }
@@ -69,11 +43,7 @@
   .card { transition: transform .18s, border-color .18s; }
   .card:hover { transform: translateY(-2px); }
 }
-.searchBox:focus-within, .hero :is(a,button):focus-visible, .start :is(a,button):focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
-@media (max-width: 760px) {
-  .heroInner { grid-template-columns: 1fr; gap: 24px; }
-  .hero h1 { font-size: clamp(38px,7.7vw,58px); }
-}
+.searchBox:focus-within, .crumbs a:focus-visible, .popular button:focus-visible, .start :is(a,button):focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
 @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }
 @media (max-width: 420px) {
   .filters { width: 100%; display: grid; grid-template-columns: auto 1fr 1.15fr 1fr; }
