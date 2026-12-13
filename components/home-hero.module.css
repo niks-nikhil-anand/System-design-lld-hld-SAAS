@@ -27,7 +27,17 @@
 .copy p { max-width: 52ch; margin: 0; font-size: clamp(16px,1.22vw,19px); line-height: 1.6; color: var(--home-copy); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 17px; }
 .actions a { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 48px; padding: 10px 21px; font-size: 14px; font-weight: 600; border: 1px solid #53556d; border-radius: 999px; background: #10111e; transition: transform .18s, border-color .18s, box-shadow .18s; }
-.actions a:first-child { border-color: #9b83ff88; background: var(--home-primary); box-shadow: 0 5px 20px #4831aa40; }
+.actions a:first-child {
+  background: var(--cta-gradient) 0% 50% / 200% 100%;
+  animation: var(--cta-flow);
+  color: #fff;
+  min-height: var(--cta-height);
+  padding: var(--cta-padding);
+  font: var(--cta-font);
+  border-color: var(--cta-border);
+  box-shadow: var(--cta-shadow);
+}
+.actions a:first-child:hover { box-shadow: inset 0 1px #ffffff52, 0 5px 22px #8655dd70; }
 .actions a:hover { transform: translateY(-2px); border-color: #b3a7ff; box-shadow: 0 5px 20px #725cdc38; }
 .actions a:active { transform: translateY(0); }
 .actions a:focus-visible { outline: 3px solid var(--home-focus); outline-offset: 4px; }
