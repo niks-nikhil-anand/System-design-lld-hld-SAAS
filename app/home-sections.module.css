@@ -123,3 +123,29 @@
   .canvas { padding: 18px 6px; }
   .conversation figcaption small { flex-basis: 100%; margin: 0; }
 }
+
+:is(.card, .lesson, .directory, .conversation, .editor) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.card, .lesson, .directory, .conversation, .editor):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.card, .lesson, .directory, .conversation, .editor):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.card, .lesson, .directory, .conversation, .editor) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.card, .lesson, .directory, .conversation, .editor) { transition: none; transform: none; }
+}
+
+.card:has(.cardLink):is(:hover,:focus-within) { border-color: transparent; background: var(--home-card-hover); box-shadow: var(--home-card-hover-shadow); }
