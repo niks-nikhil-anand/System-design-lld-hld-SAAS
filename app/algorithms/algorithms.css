@@ -119,7 +119,11 @@
 .al-control { width: 44px; border-radius: 10px; border: 1px solid var(--al-bd); color: var(--al-tx); background: #121526; font-size: 17px; }
 .al-control:hover:enabled,.al-filters button:hover { border-color: #9386bc; }
 .al-control:disabled { opacity: .4; cursor: default; }
-.al-control.al-play { color: white; background: var(--home-primary); }
+.al-control.al-play {
+  width: var(--cta-height); min-height: var(--cta-height); border-radius: 50%;
+  color: #fff; border-color: var(--cta-border); box-shadow: var(--cta-shadow);
+  background: var(--cta-gradient) 0% 50% / 200% 100%; animation: var(--cta-flow);
+}
 .al-timeline { display: flex; flex: 1 1 220px; gap: 3px; }
 .al-timeline button { position: relative; flex: 1; background: transparent; }
 .al-timeline button::after { content: ""; display: block; height: 4px; border-radius: 9px; background: var(--al-bd); }
