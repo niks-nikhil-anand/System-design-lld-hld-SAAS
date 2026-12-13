@@ -52,3 +52,27 @@
 @media (min-width: 651px) and (max-width: 1000px) {
   .meta { align-items: flex-start; flex-direction: column; padding-top: 12px; }
 }
+
+:is(.card, .empty) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.card, .empty):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.card, .empty):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.card, .empty) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.card, .empty) { transition: none; transform: none; }
+}
