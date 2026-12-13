@@ -96,3 +96,29 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.share button, .diagram button, .related a) { transition: none; }
 }
+
+:is(.diagram, .contents, .callout, .pair > div, .takeaways, .failure, .prose pre) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.diagram, .contents, .callout, .pair > div, .takeaways, .failure, .prose pre):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.diagram, .contents, .callout, .pair > div, .takeaways, .failure, .prose pre):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.diagram, .contents, .callout, .pair > div, .takeaways, .failure, .prose pre) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.diagram, .contents, .callout, .pair > div, .takeaways, .failure, .prose pre) { transition: none; transform: none; }
+}
+
+.callout { border-left-color: #a58bd9; }
