@@ -1,3 +1,4 @@
+import { HeroSocialLinks } from "@/components/hero-social-links";
 import Link from "next/link";
 import styles from "./home-hero.module.css";
 
@@ -93,6 +94,7 @@ export default function HomeHero() {
             <Link href="/academy">Explore the Academy <span aria-hidden="true">→</span></Link>
             <Link href="/playground">Open the Playground <span aria-hidden="true">→</span></Link>
           </div>
+          <HeroSocialLinks/>
           <div className={styles.trust}><span className={styles.avatars} aria-hidden="true"><i/><i/><i/></span>Built for developers who want to understand systems deeply.</div>
         </div>
         <ArchitectureStack/>
