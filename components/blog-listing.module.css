@@ -74,3 +74,27 @@
   .search { width: 100%; }
   .flow span { gap: 4px; }
 }
+
+:is(.feature, .card, .guides, .empty) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.feature, .card, .guides, .empty):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.feature, .card, .guides, .empty):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.feature, .card, .guides, .empty) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.feature, .card, .guides, .empty) { transition: none; transform: none; }
+}
