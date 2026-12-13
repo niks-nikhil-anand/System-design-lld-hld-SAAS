@@ -1,5 +1,6 @@
 "use client";
 
+import { HeroSocialLinks } from "@/components/hero-social-links";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { algorithmDemos } from "@/data/algorithms";
@@ -58,6 +59,7 @@ export default function AlgorithmLab() {
             <h1 id="algorithm-title">See the algorithm.<br/><em>Understand the pattern.</em></h1>
             <p>Explore classic interview algorithms one step at a time. Follow the state, see the trade-offs, and build intuition that sticks.</p>
             <div className={hero.actions}><a href="#al-demo-title">Run a demo <NavSymbol name="arrow"/></a><a href="#al-library-title">Browse algorithms</a></div>
+            <HeroSocialLinks/>
           </div>
           <div className="al-intro-art" aria-hidden="true">
             <div className="al-code-card">
