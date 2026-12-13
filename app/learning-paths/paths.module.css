@@ -20,7 +20,7 @@
 
 .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--home-grid-gap); margin-top: clamp(20px,2.5vw,32px); }
 .card { display: flex; flex-direction: column; align-items: start; padding: var(--home-card-pad); border: 1px solid var(--home-line); border-radius: var(--home-radius); background: var(--home-card-surface); }
-.card:has(.pathLink) { border-color: #77649e; }
+.card:has(.pathLink) { border-color: transparent; }
 .cardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 18px; }
 .status,.label { color: #c4adfa; font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .075em; }
 .status { padding: 3px 8px; border: 1px solid var(--home-line); border-radius: 999px; }
@@ -37,3 +37,27 @@
 @media (max-width: 960px) { .grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 760px) { .benefits { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+
+:is(.card, .steps) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.card, .steps):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.card, .steps):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.card, .steps) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.card, .steps) { transition: none; transform: none; }
+}
