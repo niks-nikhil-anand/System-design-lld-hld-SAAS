@@ -1,3 +1,100 @@
-import Link from "next/link";import {Shell,Eyebrow,ButtonLink,Metric} from "@/components/site";
-const paths=[['01','Beginner to Advanced System Design','Build a practical foundation, then learn the patterns that shape large systems.','8 MODULES','~ 6 WEEKS','beginner-to-advanced','featured'],['02','Distributed Systems Foundations','Reason about consistency, coordination, and failure in real systems.','6 MODULES','~ 4 WEEKS','beginner-to-advanced',''],['03','Interview Ready: System Design','Practice turning open-ended prompts into clear, defensible designs.','5 MODULES','~ 3 WEEKS','beginner-to-advanced','']];
-export default function Paths(){return <Shell><div className="page-hero paths-hero"><div className="breadcrumbs"><Link href="/">Home</Link><span>/</span><span>Learning paths</span></div><Eyebrow>LEARN WITH DIRECTION</Eyebrow><h1 className="page-title">Learning<br/><span className="accent">paths</span></h1><p>Curated routes through the ideas that matter. Each path connects concepts in a useful order, with room to explore at your own pace.</p><div className="paths-meta">03 CURATED ROUTES <i/> SELF-PACED <i/> BUILT FOR BUILDERS</div><div className="path-signal"><div><b>01</b><span>START WITH<br/>THE BASICS</span></div><i/><div><b>02</b><span>BUILD A MENTAL<br/>MODEL</span></div><i/><div><b>03</b><span>PUT IT INTO<br/>PRACTICE</span></div></div></div><section className="section path-list-section"><div className="section-heading"><div><Eyebrow>CHOOSE YOUR ROUTE</Eyebrow><h2>A thoughtful next step.</h2><p>Pick the outcome that sounds like you. You can always change direction.</p></div><div className="path-count">03 <span>LEARNING PATHS</span></div></div><div className="paths-grid">{paths.map(([n,title,copy,modules,time,slug,featured])=><Link href={`/learning-paths/${slug}`} className={`path-card ${featured}`} key={title}><div className="path-card-art"><span>PATH / {n}</span><div className="path-art-lines"><i/><i/><i/><i/></div><div className="path-art-node">{n}</div><span className="path-art-caption">{featured?'THE SYSTEMS FIELD GUIDE':'A STRATUM LEARNING ROUTE'}</span></div><div className="path-card-body"><div className="path-label">{featured?'MOST POPULAR':'SELF-PACED'} <span>↗</span></div><h3>{title}</h3><p>{copy}</p><div className="path-card-stats"><span>{modules}</span><i/><span>{time}</span></div><div className="path-start">View learning path <span>↗</span></div></div></Link>)}</div></section><section className="path-why"><div><Eyebrow>WHY A PATH?</Eyebrow><h2>Less wondering<br/>what comes next.</h2></div><div className="why-points"><div><span>01</span><b>A clear sequence</b><p>Build on what you already know, one connected idea at a time.</p></div><div><span>02</span><b>Real understanding</b><p>Learn the trade-offs behind patterns, not just the names.</p></div><div><span>03</span><b>Progress you can see</b><p>Keep your bearings as you move from basics to confident practice.</p></div></div></section><section className="path-bottom-cta"><Eyebrow>YOUR NEXT QUESTION IS A GOOD PLACE TO START</Eyebrow><h2>Make the map your own.</h2><p>Explore the academy and follow whichever idea catches your attention.</p><ButtonLink href="/academy">Explore the academy</ButtonLink></section></Shell>}
+import { HeroSocialLinks } from "@/components/hero-social-links";
+import type { Metadata } from "next";
+import Link from "next/link";
+import hero from "@/components/home-hero.module.css";
+import { HomeChatbot } from "@/components/home-chatbot";
+import { NavSymbol } from "@/components/nav-symbol";
+import { Shell } from "@/components/site";
+import styles from "./paths.module.css";
+
+export const metadata: Metadata = { title: "Learning Paths" };
+
+const paths = [
+  {
+    title: "Beginner to Advanced System Design",
+    description: "Build a practical foundation, then learn the patterns that shape large systems.",
+    modules: 6, weeks: 6, icon: "layers", href: "/learning-paths/beginner-to-advanced",
+  },
+  {
+    title: "Distributed Systems Foundations",
+    description: "Reason about consistency, coordination, and failure in real systems.",
+    modules: 6, weeks: 4, icon: "cluster", href: null,
+  },
+  {
+    title: "Interview Ready: System Design",
+    description: "Practice turning open-ended prompts into clear, defensible designs.",
+    modules: 5, weeks: 3, icon: "canvas", href: null,
+  },
+] as const;
+
+const steps = [
+  ["book", "Start with the basics"],
+  ["network", "Build a mental model"],
+  ["code", "Put it into practice"],
+] as const;
+
+const benefits = [
+  ["A clear sequence", "Build on what you already know, one connected idea at a time."],
+  ["Real understanding", "Learn the trade-offs behind patterns, not just the names."],
+  ["Progress you can see", "Keep your bearings as you move from basics to confident practice."],
+];
+
+export default function LearningPathsPage() {
+  return <Shell>
+    <div className={`learning-paths-page ${styles.page}`}>
+      <section className={hero.hero} aria-labelledby="paths-title">
+        <div className={hero.wrap}>
+          <nav className={styles.crumbs} aria-label="Breadcrumb">
+            <Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Learning paths</span>
+          </nav>
+          <div className={hero.layout}>
+            <div className={hero.copy}>
+              <span className={hero.eyebrow}>Learn with direction</span>
+              <h1 id="paths-title">Learning <em>paths</em></h1>
+              <p>Curated routes through the ideas that matter. Each path connects concepts in a useful order, with room to explore at your own pace.</p>
+              <HeroSocialLinks/>
+            </div>
+            <ol className={styles.steps} aria-label="How a learning path works">
+              {steps.map(([icon, label]) => <li key={label}>
+                <span className={styles.node}><NavSymbol name={icon}/></span>{label}
+              </li>)}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="catalog-title">
+        <h2 id="catalog-title">Choose your learning path</h2>
+        <p>Pick the outcome that sounds like you. You can always change direction.</p>
+        <div className={styles.grid}>
+          {paths.map(path => <article key={path.title} className={styles.card}>
+            <div className={styles.cardHead}>
+              <span className={styles.icon}><NavSymbol name={path.icon}/></span>
+              <span className={styles.status}>{path.href ? "Self-paced" : "Preview"}</span>
+            </div>
+            <h3>{path.title}</h3>
+            <p>{path.description}</p>
+            <div className={styles.meta}>{path.modules} modules · ~{path.weeks} weeks</div>
+            {path.href && <Link className={styles.pathLink} href={path.href} aria-label={`View learning path: ${path.title}`}>
+              View learning path <NavSymbol name="arrow"/>
+            </Link>}
+          </article>)}
+        </div>
+      </section>
+
+      <section className={styles.band} aria-labelledby="benefits-title">
+        <div className={`${styles.section} ${styles.benefits}`}>
+          <div><span className={styles.label}>Why a path?</span><h2 id="benefits-title">Less wondering what comes next.</h2></div>
+          <ul>{benefits.map(([title, copy]) => <li key={title}><h3>{title}</h3><p>{copy}</p></li>)}</ul>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="academy-title">
+        <h2 id="academy-title">Make the map your own.</h2>
+        <p>Explore the academy and follow whichever idea catches your attention.</p>
+        <div className={hero.actions}><Link href="/academy">Explore the academy <NavSymbol name="arrow"/></Link></div>
+      </section>
+      <HomeChatbot/>
+    </div>
+  </Shell>;
+}
