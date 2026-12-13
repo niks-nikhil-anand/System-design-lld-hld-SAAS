@@ -1,9 +1,11 @@
 "use client";
 
+import { HeroSocialLinks } from "@/components/hero-social-links";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { NavSymbol } from "./nav-symbol";
+import hero from "./home-hero.module.css";
 import styles from "./academy-intro.module.css";
 import catalog from "./academy-catalog.module.css";
 import { HomeChatbot } from "./home-chatbot";
@@ -114,23 +116,26 @@ export default function AcademyExplorer(){
     ),
   })).filter(group => group.entries.length > 0);
   return <div className="academy-page">
-    <section className={styles.hero} aria-labelledby="academy-title">
-      <div className={`academy-wrap ${styles.heroInner}`}>
-        <div>
-          <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">System Design</span></nav>
-          <h1 id="academy-title">System Design <em>Academy</em></h1>
-          <p>Explore how large systems stay fast, available, and correct, with diagrams, trade-offs, interview questions, and hands-on challenges.</p>
-        </div>
-        <div className={styles.searchArea}>
-          <label className={styles.searchLabel} htmlFor="academy-search">Search the academy</label>
-          <div className={styles.searchBox}>
-            <NavSymbol name="search"/>
-            <input id="academy-search" type="search" ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics, e.g. sharding" aria-keyshortcuts="/"/>
-            <kbd aria-hidden="true">/</kbd>
+    <section className={hero.hero} aria-labelledby="academy-title">
+      <div className={hero.wrap}>
+        <div className={hero.layout}>
+          <div className={hero.copy}>
+            <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">System Design</span></nav>
+            <h1 id="academy-title">System Design <em>Academy</em></h1>
+            <p>Explore how large systems stay fast, available, and correct, with diagrams, trade-offs, interview questions, and hands-on challenges.</p>
+            <HeroSocialLinks/>
           </div>
-          <div className={styles.popular}><span>Popular</span>{["CAP theorem","Rate limiting","Consistent hashing"].map(term =>
-            <button key={term} type="button" onClick={() => { setQuery(term); setCategory("All topics"); }}>{term}</button>
-          )}</div>
+          <div className={styles.searchArea}>
+            <label className={styles.searchLabel} htmlFor="academy-search">Search the academy</label>
+            <div className={styles.searchBox}>
+              <NavSymbol name="search"/>
+              <input id="academy-search" type="search" ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics, e.g. sharding" aria-keyshortcuts="/"/>
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+            <div className={styles.popular}><span>Popular</span>{["CAP theorem","Rate limiting","Consistent hashing"].map(term =>
+              <button key={term} type="button" onClick={() => { setQuery(term); setCategory("All topics"); }}>{term}</button>
+            )}</div>
+          </div>
         </div>
       </div>
     </section>
