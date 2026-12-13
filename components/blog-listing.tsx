@@ -1,5 +1,7 @@
 "use client";
 
+import { HeroSocialLinks } from "@/components/hero-social-links";
+import { site } from "@/data/site";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ReelsShowcase } from "./reels-gallery";
@@ -23,7 +25,7 @@ const guides = [
 ];
 
 function FeaturedStory() {
-  return <Link href="/blog/transactional-outbox" className={styles.feature} aria-labelledby="featured-title">
+  return <Link href="/blog/transactional-outbox" className={styles.feature} aria-labelledby="featured-action featured-title">
     <div className={styles.flow} aria-hidden="true">
       <span><NavSymbol name="server"/>Order service</span><i>→</i><span><NavSymbol name="database"/>Orders + outbox</span>
       <span><NavSymbol name="layers"/>Kafka</span><i>←</i><span><NavSymbol name="network"/>Relay / CDC</span>
@@ -32,7 +34,7 @@ function FeaturedStory() {
       <span className={styles.label}>Featured · Architecture</span>
       <h2 id="featured-title">The transactional outbox, without the hand-waving</h2>
       <p>How to publish events after your database commits, and handle duplicates, ordering, and poison messages.</p>
-      <div className={styles.meta}><small>Stratum Editorial · 8 min read</small><NavSymbol name="arrow"/></div>
+      <div className={styles.meta}><small>{site.name} Editorial · 8 min read</small><span id="featured-action" className={styles.read}>Read article <NavSymbol name="arrow"/></span></div>
     </div>
   </Link>;
 }
@@ -64,23 +66,31 @@ export default function BlogListing() {
     <section className={hero.hero} aria-labelledby="journal-title"><div className={hero.wrap}>
       <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span aria-current="page">Blogs</span></nav>
       <div className={hero.layout}>
-        <div className={hero.copy}><span className={hero.eyebrow}>The Stratum Journal</span>
+        <div className={hero.copy}><span className={hero.eyebrow}>The {site.name} Journal</span>
           <h1 id="journal-title">Engineering,<br/><em>explained properly.</em></h1>
           <p>Deep dives, postmortem breakdowns and architecture notes. New essays every Tuesday.</p>
           <div className={hero.actions}><a href="#latest">Browse the journal <NavSymbol name="arrow"/></a></div>
+          <HeroSocialLinks/>
         </div>
         <FeaturedStory/>
       </div>
     </div></section>
     <section className={styles.library} aria-labelledby="latest">
-      <h2 id="latest" tabIndex={-1}>Latest articles</h2>
+      <div className={styles.libraryHead}>
+        <h2 id="latest" tabIndex={-1}>Latest articles</h2>
+        <p className={styles.count} role="status">{filtered.length} of {articles.length} articles</p>
+      </div>
       <div className={styles.tools}>
         <label className={styles.search}><NavSymbol name="search"/><input type="search" ref={search} aria-label="Search latest articles" placeholder="Search latest articles" value={query} onChange={event => setQuery(event.target.value)}/></label>
         <label className={styles.sort}>Sort by<select value={sort} onChange={event => setSort(event.target.value)}><option>Newest</option><option>Shortest read</option></select></label>
       </div>
       <div className={styles.filters} role="group" aria-label="Filter articles by topic">{categories.map(tag =>
         <button key={tag} type="button" aria-pressed={category === tag} onClick={() => setCategory(tag)}>{tag}</button>
-      )}</div>
+      )}{(query || category !== "All") && <button className={styles.clear} onClick={() => {
+        setQuery("");
+        setCategory("All");
+        search.current?.focus({ preventScroll: true });
+      }}>Clear filters</button>}</div>
       <div className={styles.layout}>
         <div>
           <div className={styles.grid}>{filtered.map(article =>
@@ -88,12 +98,11 @@ export default function BlogListing() {
               <div className={styles.visual} aria-hidden="true"><ArticleVisual id={article.id}/></div>
               <span className={styles.label}>{article.category}</span><h3>{article.title}</h3><p>{article.summary}</p>
               <small>{article.date} · {article.minutes} min read</small>
-              <details className={styles.preview}><summary>Article preview</summary><p>{article.preview}</p></details>
+              <details className={styles.preview}><summary aria-label={`Article preview for ${article.title}`}>Article preview</summary><p>{article.preview}</p></details>
             </article>
           )}
-          {!filtered.length && <div className={styles.empty}><p>No articles match those filters.</p><button onClick={() => { setQuery(""); setCategory("All"); search.current?.focus(); }}>Reset filters</button></div>}
+          {!filtered.length && <div className={styles.empty}><p>No articles match those filters. Try another topic or clear your filters.</p></div>}
           </div>
-          <p className={styles.count} role="status">{filtered.length} of {articles.length} articles</p>
         </div>
         <aside className={styles.guides} aria-labelledby="guide-title"><h3 id="guide-title">Popular technical guides</h3>
           {guides.map(([title, publisher, url]) => <a key={url} href={url}><span><strong>{title}</strong><small>{publisher}</small></span><span aria-hidden="true">↗</span></a>)}
