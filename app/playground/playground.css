@@ -188,7 +188,7 @@
 .pg-preview-stats div { display: grid; }
 .pg-preview-stats strong { font: 500 14px/1.5 var(--mono); }
 .pg-scenario-section { padding-block: var(--home-section-space); gap: var(--home-grid-gap); }
-.pg-scenario-section h2,#pg-editor { margin: 0; font: 600 clamp(28px,3.4vw,44px)/1.1 var(--font); letter-spacing: -.043em; }
+.pg-scenario-section h2,#pg-editor { margin: 0; font: 600 clamp(30px,3.6vw,46px)/1.1 var(--font); letter-spacing: -.043em; }
 #pg-editor { margin-bottom: var(--home-grid-gap); scroll-margin-top: 100px; }
 .pg-scenario .pg-h4 { font-size: clamp(18px,1.5vw,22px); letter-spacing: -.03em; }
 .pg-scenario .pg-sm { font-size: 15px; }
