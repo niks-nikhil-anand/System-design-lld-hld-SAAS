@@ -2,6 +2,9 @@
 
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 
+import { OrbIcon, OrbScene, VoiceWaveform } from "./orb-voice-art";
+import "./orb-voice.css";
+
 type Message = {
   id: string;
   role: "user" | "assistant";
@@ -195,6 +198,7 @@ export function HomeChatbot() {
   const requestInFlight = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
   const cancelRequested = useRef(false);
+  const panelRef = useRef<HTMLElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
@@ -255,6 +259,10 @@ export function HomeChatbot() {
     document.addEventListener("keydown", onGlobalKeyDown);
     return () => document.removeEventListener("keydown", onGlobalKeyDown);
   }, [open, minimized]);
+
+  useEffect(() => {
+    if (voiceMode && !minimized) panelRef.current?.focus({ preventScroll: true });
+  }, [voiceMode, minimized]);
 
   function closeChat() {
     leaveVoiceMode();
@@ -439,6 +447,7 @@ export function HomeChatbot() {
       playNextSpeech();
     };
     try {
+      speechPlayingRef.current = true;
       window.speechSynthesis.speak(utterance);
     } catch {
       speechPlayingRef.current = false;
@@ -463,11 +472,15 @@ export function HomeChatbot() {
   }
 
   function finishVoiceResponse() {
-    if (!voiceActiveRef.current || suppressSpeechRef.current) return;
+    if (!voiceActiveRef.current) return;
+    speechDoneRef.current = true;
+    if (suppressSpeechRef.current) {
+      startListening();
+      return;
+    }
     const lastSentence = spokenText(speechBufferRef.current);
     speechBufferRef.current = "";
     if (lastSentence) speechQueueRef.current.push(lastSentence);
-    speechDoneRef.current = true;
     playNextSpeech();
   }
 
@@ -753,6 +766,10 @@ export function HomeChatbot() {
     if (loading) return;
     setMessages([{ ...welcome, id: makeId(), time: "Now" }]);
     setDraft("");
+    setVoiceTranscript("");
+    setVoiceSpokenText("");
+    setVoiceResponseText("");
+    finalTranscriptRef.current = "";
     setError("");
     setMode(null);
     setPhase("idle");
@@ -771,61 +788,62 @@ export function HomeChatbot() {
     }
   }
 
+  const voiceStatus = voiceError ? "unavailable" : voiceMuted && voiceState === "idle" ? "muted" : voiceState;
+  const voiceHelp = {
+    idle: "Start listening to begin a voice session.",
+    connecting: "Connecting to your microphone.",
+    listening: "Speak naturally. I’m here to help.",
+    thinking: "Give me a moment to think.",
+    speaking: "I’m reading your answer aloud.",
+    muted: "Unmute when you’re ready to speak.",
+    unavailable: "",
+  }[voiceStatus];
   const lastMessage = messages.at(-1);
   const showSuggestions = messages.length === 1 || (lastMessage?.role === "assistant" && !lastMessage.retry && lastMessage.status !== "thinking" && lastMessage.status !== "streaming" && !loading);
 
   return <>
     <button ref={launcherRef} className={`orb-chat-launcher${open && !minimized ? " is-open" : ""}`} type="button" aria-label={open && !minimized ? "Close ORB chat" : "Open ORB chat"} aria-expanded={open && !minimized} aria-controls="orb-chat-panel" onClick={toggleChat}>
-      {open && !minimized ? <span className="orb-launcher-close" aria-hidden="true">×</span> : <><i aria-hidden="true">✳</i><span>Ask ORB</span><kbd>⌘J</kbd><b className="orb-launcher-pulse" aria-hidden="true"/></>}
+      {open && !minimized ? <span className="orb-launcher-close" aria-hidden="true">×</span> : <><i aria-hidden="true" /><span>Ask ORB</span><kbd>⌘J</kbd><b className="orb-launcher-pulse" aria-hidden="true"/></>}
     </button>
     {open && <>
-      <button className="orb-chat-dismiss" type="button" aria-label="Close ORB chat" tabIndex={-1} onClick={closeChat} />
-      <section id="orb-chat-panel" className={`orb-chat-panel${minimized ? " is-minimized" : ""}${expanded ? " is-expanded" : ""}`} role="dialog" aria-label="Chat with ORB" aria-hidden={minimized}>
+      {!minimized && <button className="orb-chat-dismiss" type="button" aria-label="Close ORB chat" tabIndex={-1} onClick={closeChat} />}
+      <section id="orb-chat-panel" ref={panelRef} tabIndex={-1} className={`orb-chat-panel${voiceMode ? " orb-voice-panel" : ""}${minimized ? " is-minimized" : ""}${expanded ? " is-expanded" : ""}`} role="dialog" aria-label={voiceMode ? "ORB voice session" : "Chat with ORB"} aria-hidden={minimized}>
         <header className="orb-panel-header">
-          <div className="orb-header-identity"><i aria-hidden="true">✳</i><div><strong>ORB</strong><span><b/>Your engineering mentor</span></div></div>
+          <div className="orb-header-identity"><i aria-hidden="true" /><div><strong>ORB</strong><span><b/>Your engineering mentor</span></div></div>
           <div className="orb-header-actions">
-            <button type="button" aria-label="Clear conversation" title="Clear conversation" onClick={clearConversation} disabled={loading}>↺</button>
-            <button type="button" aria-label={expanded ? "Restore chat size" : "Expand chat"} title={expanded ? "Restore size" : "Expand"} onClick={() => setExpanded((value) => !value)}>{expanded ? "↙" : "⤢"}</button>
-            <button type="button" aria-label="Minimize chat" title="Minimize" onClick={() => setMinimized(true)}>−</button>
-            <button type="button" aria-label="Close chat" title="Close" onClick={closeChat}>×</button>
+            <button type="button" aria-label="Clear conversation" title="Clear conversation" onClick={clearConversation} disabled={loading}>{voiceMode ? <OrbIcon name="reset"/> : "↺"}</button>
+            <button type="button" aria-label={expanded ? "Restore chat size" : "Expand chat"} title={expanded ? "Restore size" : "Expand"} onClick={() => setExpanded((value) => !value)}>{voiceMode ? <OrbIcon name={expanded ? "restore" : "expand"}/> : expanded ? "↙" : "⤢"}</button>
+            <button type="button" aria-label="Minimize chat" title="Minimize" onClick={() => { setMinimized(true); requestAnimationFrame(() => launcherRef.current?.focus()); }}>{voiceMode ? <OrbIcon name="minimize"/> : "−"}</button>
+            <button type="button" aria-label="Close chat" title="Close" onClick={closeChat}>{voiceMode ? <OrbIcon name="close"/> : "×"}</button>
           </div>
         </header>
-        <div className="orb-panel-context"><span>⌁</span> STRATUM ENGINEERING GUIDE <i>•</i> {voiceMode ? `VOICE ${voiceState.toUpperCase()}` : phase === "thinking" ? "THINKING" : phase === "streaming" ? "STREAMING" : phase === "error" ? "RETRY AVAILABLE" : mode === "ai" ? "AI READY" : "PREVIEW MODE"}</div>
-        {voiceMode ? <div className="orb-voice-view" data-state={voiceState}>
+        <div className="orb-panel-context"><span>{voiceMode ? <OrbIcon name="audio"/> : "⌁"}</span> STRATUM ENGINEERING GUIDE <i>•</i> {voiceMode ? `VOICE ${voiceStatus.toUpperCase()}` : phase === "thinking" ? "THINKING" : phase === "streaming" ? "STREAMING" : phase === "error" ? "RETRY AVAILABLE" : mode === "ai" ? "AI READY" : "PREVIEW MODE"}</div>
+        {voiceMode ? <div className="orb-voice-view" data-state={voiceStatus}>
           <div className="orb-voice-stage">
-            <div className={`orb-voice-orb orb-voice-${voiceState}`} style={{ "--voice-energy": voiceLevel } as React.CSSProperties} aria-hidden="true">
-              <span className="orb-voice-orb-core">✳</span>
-              {voiceState === "connecting" && <span className="orb-voice-ring"/>}
-              {voiceState === "thinking" && <span className="orb-voice-dots"><i/><i/><i/></span>}
+            <OrbScene/>
+            <h2 className="orb-voice-heading" role="status">{currentVoiceLabel()}</h2>
+            {voiceError ? <p className="orb-voice-help" role="alert">{voiceError}</p> : <p className="orb-voice-help">{voiceHelp}</p>}
+            <VoiceWaveform level={voiceLevel} active={voiceState === "listening" || voiceState === "speaking"}/>
+            <div className="orb-voice-caption" aria-live="polite">
+              {voiceTranscript && <p><span>You</span>{voiceTranscript}</p>}
+              {(voiceResponseText || voiceSpokenText) && <p><span>ORB</span>{voiceResponseText || voiceSpokenText}</p>}
             </div>
-            <div className="orb-voice-state-label" role="status" aria-live="polite">{currentVoiceLabel()}</div>
-            <div className={`orb-voice-waveform${voiceState === "listening" || voiceState === "speaking" ? " is-active" : ""}`} aria-hidden="true">
-              {Array.from({ length: 25 }, (_, index) => {
-                const weight = Math.max(.12, 1 - Math.abs(index - 12) / 13);
-                return <i key={index} style={{ "--bar-energy": voiceState === "speaking" ? .42 + ((index * 7) % 5) * .1 : voiceLevel * weight } as React.CSSProperties}/>;
-              })}
-            </div>
-            <div className="orb-voice-live-copy" aria-live="polite">
-              {(voiceResponseText || voiceSpokenText) && <p className="orb-voice-response-text"><span>ORB</span>{voiceResponseText || voiceSpokenText}{loading && <i className="orb-voice-text-cursor" aria-hidden="true"/>}</p>}
-              {voiceTranscript && <p className="orb-voice-transcript has-text"><span>You</span>{voiceTranscript}</p>}
-              {!voiceSpokenText && !voiceTranscript && <p className="orb-voice-transcript">{voiceState === "listening" ? "Speak naturally; ORB is listening." : voiceState === "speaking" ? "ORB is responding aloud." : "Your voice conversation stays in this panel."}</p>}
-            </div>
-            {voiceError && <div className="orb-voice-error" role="alert">{voiceError}</div>}
           </div>
           <div className="orb-voice-controls">
-            {voiceError ? <button type="button" className="primary" onClick={retryVoiceSession}>↻ Retry voice</button> : voiceActiveRef.current && voiceState !== "idle" && <button type="button" aria-label={voiceMuted ? "Unmute microphone" : "Mute microphone"} aria-pressed={voiceMuted} onClick={toggleVoiceMute}>{voiceMuted ? "♩ Unmute" : "♩ Mute"}</button>}
-            {!voiceError && voiceState === "idle" && !voiceSessionActive && <button type="button" className="primary" onClick={retryVoiceSession}>Start listening</button>}
-            {voiceState === "speaking" && <button type="button" onClick={stopSpeaking}>■ Stop speaking</button>}
-            <button type="button" onClick={endVoiceSession} disabled={!voiceSessionActive}>End session</button>
-            <button type="button" onClick={returnToTextChat}>Return to text chat</button>
+            {voiceError ? <button type="button" onClick={retryVoiceSession}><OrbIcon name="reset"/>Retry voice</button> :
+              voiceSessionActive ? <button type="button" aria-label={voiceMuted ? "Unmute microphone" : "Mute microphone"} aria-pressed={voiceMuted} onClick={toggleVoiceMute}><OrbIcon name={voiceMuted ? "muted" : "mic"}/>{voiceMuted ? "Unmute" : "Mute"}</button> :
+              voiceState === "idle" && <button type="button" onClick={retryVoiceSession}><OrbIcon name="mic"/>Start listening</button>}
+            {voiceState === "speaking" && <button type="button" onClick={stopSpeaking}><OrbIcon name="stop"/>Stop speaking</button>}
+            <button type="button" onClick={endVoiceSession} disabled={!voiceSessionActive && voiceState !== "connecting"}><OrbIcon name="stop"/>End session</button>
+            <button type="button" onClick={returnToTextChat}><OrbIcon name="chat"/>Return to chat</button>
           </div>
         </div> : <>
         <div className="orb-panel-messages" ref={scrollRef} onScroll={(event) => { const node = event.currentTarget; shouldAutoScroll.current = node.scrollHeight - node.scrollTop - node.clientHeight < 88; }} aria-live="off" aria-relevant="additions text">
           <div className="orb-sr-only" role="status" aria-live="polite" aria-atomic="true">{phase === "thinking" ? "ORB is thinking" : phase === "streaming" ? "ORB is responding" : phase === "completed" ? "ORB response complete" : phase === "error" ? "Response failed. Retry is available." : ""}</div>
           {messages.map((message) => message.status === "thinking" ? <div key={message.id} className="orb-message-row assistant orb-thinking-row">
-            <i className="orb-message-avatar is-thinking" aria-hidden="true">✳</i><div className="orb-message-wrap"><div className="orb-typing" aria-label="ORB is thinking"><span/><span/><span/></div><div className="orb-thinking">ORB is thinking…</div></div>
+            <i className="orb-message-avatar is-thinking" aria-hidden="true" /><div className="orb-message-wrap"><div className="orb-typing" aria-label="ORB is thinking"><span/><span/><span/></div><div className="orb-thinking">ORB is thinking…</div></div>
           </div> : <article key={message.id} className={`orb-message-row ${message.role}`}>
-            {message.role === "assistant" && <i className={`orb-message-avatar${message.status === "streaming" ? " is-thinking" : ""}`} aria-hidden="true">✳</i>}
+            {message.role === "assistant" && <i className={`orb-message-avatar${message.status === "streaming" ? " is-thinking" : ""}`} aria-hidden="true" />}
             <div className="orb-message-wrap"><div className={`orb-message-bubble ${message.role}${message.status === "error" ? " error" : ""}`}><FormattedMessage content={message.content}/>{message.status === "streaming" && <span className="orb-stream-cursor" aria-hidden="true"/>}</div><div className="orb-message-meta"><span>{message.role === "assistant" ? "ORB" : "YOU"}</span>{message.status === "streaming" && <span className="orb-live-label">LIVE</span>}<time>{message.time}</time></div>{message.retry && <button className="orb-retry" type="button" onClick={retry} disabled={loading}>↻ Retry response</button>}{message.status === "stopped" && <span className="orb-stopped-label">Generation stopped</span>}</div>
           </article>)}
           {showSuggestions && !loading && <div className="orb-suggestions"><span>{messages.length === 1 ? "TRY ASKING" : "KEEP EXPLORING"}</span>{(messages.length === 1 ? STARTERS : ["Show me a practical example", "What trade-offs should I consider?", "What can go wrong?"]).map((suggestion) => <button key={suggestion} type="button" onClick={() => sendMessage(suggestion)} disabled={loading}>{suggestion}<b>↗</b></button>)}</div>}
@@ -837,7 +855,7 @@ export function HomeChatbot() {
           <div className="orb-composer-bottom"><span>{draft.length}/{MAX_LENGTH} <i>·</i> Enter to send · Shift + Enter for a new line</span><div className="orb-composer-controls">{loading && <button className="orb-stop-button" type="button" onClick={stopGeneration}><span>■</span> Stop</button>}<button className="orb-voice-open-button" type="button" aria-label="Open ORB Voice Mode" title="Voice mode" onClick={enterVoiceMode} disabled={loading}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-4 0h8"/></svg></button><button type="submit" aria-label={loading ? "Response in progress" : "Send message"} disabled={!draft.trim() || loading}>{loading ? <i className="orb-send-spinner"/> : <span>↑</span>}</button></div></div>
         </form>
         </>}
-        <footer className="orb-panel-footer"><span><i/> Private session</span><span>Answers may need verification</span></footer>
+        <footer className="orb-panel-footer"><span><i/> Private session</span><span>{voiceMode && <OrbIcon name="shield"/>}Answers may need verification</span></footer>
       </section>
     </>}
   </>;

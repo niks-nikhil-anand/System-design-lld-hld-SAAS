@@ -1,0 +1,61 @@
+.showcase {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--tx);
+  border-block: 1px solid #363347;
+  background: radial-gradient(ellipse at 2% 0%, #27214388, transparent 45%), radial-gradient(ellipse at 100% 85%, #122b444d, transparent 48%), #0a0b15;
+}
+.showcase::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  width: 78%; height: 200px; left: -24%; bottom: -167px;
+  transform: rotate(8deg); border-radius: 50%; border-top: 1px solid #9782ef9c;
+  box-shadow: 0 -5px 35px #7650cc2d;
+}
+.inner { max-width: 1440px; margin: auto; padding: clamp(44px,5.5vw,80px) clamp(20px,5vw,75px) clamp(38px,4.4vw,64px); }
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid #625084; border-radius: 22px; color: #d9cdff; background: #1b162a; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+.eyebrow span { font-size: 10px; }
+.heading h2 { margin: 12px 0 6px; font-size: clamp(32px,3.5vw,52px); font-weight: 600; line-height: 1.06; letter-spacing: -.05em; }
+.heading em { color: #aaa0ff; background: linear-gradient(100deg,#bc95ff,#9c9fff 46%,#5dd7df); background-clip: text; -webkit-text-fill-color: transparent; font-style: normal; }
+.heading p { max-width: 64ch; color: #b4b6c8; font-size: 15px; margin: 10px 0 0; }
+.all,.controls button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; color: var(--tx); border: 1px solid #45445e; background: #151523; border-radius: 24px; }
+.all { flex: none; padding: 8px 17px; font-size: 13px; }
+.all:hover,.controls button:enabled:hover { border-color: var(--ac); background: #211e33; }
+.track { --gap: 16px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--gap))/4); gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; padding: 8px 0; }
+.track::-webkit-scrollbar { display: none; }
+.carousel { position: relative; margin-top: 20px; }
+.track > .card { scroll-snap-align: start; display: flex; flex-direction: column; padding: 7px; border-radius: 16px; border: 1px solid #39374f; background: linear-gradient(145deg,#242236,#131521 75%); }
+.track .card:hover,.track .card:focus-within { border-color: #75649d; }
+.card :global(.reel-frame) { aspect-ratio: 16/10; border-radius: 10px; }
+.card :global(.reel-frame img) { opacity: .95; }
+.card :global(.reel-platform) { font-size: 11px; pointer-events: none; }
+.card :global(.reel-platform svg) { color: #ff656c; }
+.card :global(.reel-card-copy) { position: relative; padding: 14px 8px 10px; flex: 1; display: flex; flex-direction: column; align-items: start; }
+.card :global(.reel-card-copy h3) { font-size: clamp(15px,1.25vw,18px); line-height: 1.32; margin-block: 6px 14px; }
+.card :global(.reel-card-copy h3 a)::after { content: ""; position: absolute; inset: 0; }
+.card :global(.reel-card-copy p) { color: #b2b1c6; font-size: 12px; margin-top: auto; }
+.card :global(.reel-original-link) { top: 8px; bottom: auto; right: 8px; }
+.duration { position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: 5px; font: 11px/1.5 var(--mono); background: #080912d9; color: white; z-index: 2; pointer-events: none; }
+.controls { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.controls button { width: 44px; font: 18px var(--font); cursor: pointer; }
+.controls button:disabled { opacity: .36; cursor: default; }
+@media(min-width:1101px) {
+  .controls { position: absolute; inset: 34% -24px auto; justify-content: space-between; pointer-events: none; }
+  .controls button { pointer-events: auto; box-shadow: 0 2px 12px #0005; }
+}
+@media(max-width:1100px) { .track { grid-auto-columns: calc((100% - var(--gap))/2); } }
+@media(max-width:620px) {
+  .heading { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .track { grid-auto-columns: min(85%,340px); --gap: 12px; }
+  .carousel { margin-top: 12px; }
+}
+.showcase :is(button,a,.track):focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+@media(prefers-reduced-motion:no-preference) {
+  .showcase::after { animation: glow 8s ease-in-out infinite alternate; }
+}
+@keyframes glow { to { opacity: .6; } }
+@media(prefers-reduced-motion:reduce) {
+  .track { scroll-behavior: auto; }
+  .track .card:hover,.track .card:hover img { transform: none; }
+}

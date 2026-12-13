@@ -2,53 +2,66 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { activeSection, homeAnnouncement, learningPath, navigation } from "@/data/navigation";
+import { NavSearch } from "./nav-search";
+import { NavSymbol, StratumMark } from "./nav-symbol";
+import styles from "./header.module.css";
 
-const links = [
-  ["Home", "/"],
-  ["System Design", "/academy"],
-  ["Algorithm", "/algorithms"],
-  ["Companies", "/companies"],
-  ["Playground", "/playground"],
-  ["Blogs", "/blog"],
-  ["Reels", "/reels"],
-] as const;
+function Navigation({ path, close }: { path: string; close?: () => void }) {
+  const active = activeSection(path);
+  return <nav aria-label={close ? "Mobile navigation" : "Main navigation"} className={styles.nav}>
+    {navigation.map(({ href, label, icon }) => <Link key={href} href={href} onClick={close}
+      aria-current={active === href ? (path === href ? "page" : "location") : undefined}>
+      <NavSymbol name={icon}/>{label}
+    </Link>)}
+  </nav>;
+}
+function StartLearning({ close }: { close?: () => void }) {
+  return <Link href={learningPath} onClick={close} className={styles.cta}>Start Learning <NavSymbol name="arrow"/></Link>;
+}
 
 export function Header() {
-  const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
-  const isActive = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`) || (href === "/academy" && pathname.startsWith("/topics/"));
-
+  const path = usePathname();
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    if (!menuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeMenu();
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    document.body.classList.add("mobile-menu-open");
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.body.classList.remove("mobile-menu-open");
-    };
-  }, [menuOpen]);
-
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const media = matchMedia("(min-width: 1061px)");
+    const onResize = () => { if (media.matches) drawer.current?.close(); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    media.addEventListener("change", onResize);
+    return () => { document.body.style.overflow = overflow; media.removeEventListener("change", onResize); };
+  }, [open]);
+  const close = () => drawer.current?.close();
   return <>
-    <header className="topbar">
-      <Link className="brand" href="/" onClick={closeMenu}><span className="brand-mark">S</span>stratum</Link>
-      <nav className="nav-links" aria-label="Main navigation">
-        <ul>{links.map(([label, href]) => <li key={href} className={isActive(href) ? "is-active" : undefined}><Link href={href} aria-current={isActive(href) ? "page" : undefined}>{label}</Link></li>)}</ul>
-      </nav>
-      <div className="nav-right"><label className="nav-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search Stratum" placeholder="Search" /></label><Link className="button button-small" href="/learning-paths">Start learning <span>↗</span></Link></div>
-      <button className="nav-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen((open) => !open)}>
-        <span/><span/>
-      </button>
+    <header className={styles.header} data-scrolled={scrolled}>
+      <div className={styles.bar}>
+        <Link href="/" className={styles.brand} aria-label="Stratum home"><StratumMark/>Stratum</Link>
+        <div className={styles.desktop}><Navigation path={path}/></div>
+        <div className={styles.actions}><NavSearch key={path}/><StartLearning/>
+          <button className={styles.toggle} aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded={open} aria-controls="navigation-drawer"
+            onClick={() => { drawer.current?.showModal(); setOpen(true); }}><NavSymbol name="menu"/></button>
+        </div>
+      </div>
+      <dialog ref={drawer} id="navigation-drawer" className={styles.drawer} aria-labelledby="nav-menu-heading"
+        onClose={() => setOpen(false)} onClick={e => {
+          if (e.target === drawer.current && e.clientX < drawer.current.getBoundingClientRect().left) close();
+        }}>
+        <div className={styles.drawerHead}><strong id="nav-menu-heading">Navigation</strong><button aria-label="Close menu" onClick={close}><NavSymbol name="close"/></button></div>
+        <Navigation path={path} close={close}/><StartLearning close={close}/>
+      </dialog>
     </header>
-    <button className={`mobile-nav-backdrop${menuOpen ? " is-open" : ""}`} type="button" aria-label="Close navigation menu" tabIndex={menuOpen ? 0 : -1} onClick={closeMenu}/>
-    <nav id="mobile-navigation" className={`mobile-nav${menuOpen ? " is-open" : ""}`} aria-label="Mobile navigation" aria-hidden={!menuOpen}>
-      <div className="mobile-nav-heading"><span>MENU</span><button type="button" onClick={closeMenu} aria-label="Close navigation menu">×</button></div>
-      {links.map(([label, href]) => <Link key={href} href={href} onClick={closeMenu} aria-current={isActive(href) ? "page" : undefined}>{label}<span>↗</span></Link>)}
-      <div className="mobile-nav-actions"><Link className="button button-small" href="/learning-paths" onClick={closeMenu}>Start learning <span>↗</span></Link></div>
-    </nav>
+    {path === "/" && homeAnnouncement.enabled && <Link href={homeAnnouncement.href} className={styles.announcement}>
+      <b>New</b><span>{homeAnnouncement.text}</span><NavSymbol name="arrow"/>
+    </Link>}
   </>;
 }

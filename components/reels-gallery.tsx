@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import styles from "./reels-showcase.module.css";
+import Image from "next/image";
 import Link from "next/link";
 import { reels, type Reel } from "@/components/reels-data";
 
@@ -15,13 +17,14 @@ function PlatformMark({ platform }: { platform: Reel["platform"] }) {
 
 export function ReelCard({ reel, compact = false }: { reel: Reel; compact?: boolean }) {
   const [playing, setPlaying] = useState(false);
-  return <article className={`reel-card${compact ? " is-compact" : ""}`}>
+  return <article className={`reel-card${compact ? " " + styles.card : ""}`}>
     <div className="reel-frame">
       {playing ? <iframe src={`https://www.youtube-nocookie.com/embed/${reel.id}?autoplay=1&rel=0`} title={reel.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/> : <>
-        <img src={`https://i.ytimg.com/vi/${reel.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async"/>
+        <Image unoptimized width={480} height={360} src={`https://i.ytimg.com/vi/${reel.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async"/>
         <button type="button" className="reel-play" aria-label={`Play ${reel.title}`} onClick={() => setPlaying(true)}><span>▶</span></button>
         <a className="reel-original-link" href={reel.url} target="_blank" rel="noreferrer" aria-label={`Open original video on ${reel.platform}`}>↗</a>
       </>}
+      {compact && !playing && <span className={styles.duration}>{reel.duration}</span>}
       <span className="reel-platform"><PlatformMark platform={reel.platform}/>{reel.platform}</span>
     </div>
     <div className="reel-card-copy"><span className="reel-category">{reel.category}</span><h3><a href={reel.url} target="_blank" rel="noreferrer">{reel.title}</a></h3>{reel.creator && <p>{reel.creator}</p>}</div>
@@ -29,12 +32,52 @@ export function ReelCard({ reel, compact = false }: { reel: Reel; compact?: bool
 }
 
 export function ReelsShowcase({ variant = "home" }: { variant?: "home" | "blog" }) {
-  const heading = variant === "home" ? "Engineering, in a minute." : "Quick watches for curious engineers.";
-  const eyebrow = variant === "home" ? "Short-form learning" : "Reels & shorts";
-  return <section className={`reels-showcase reels-showcase-${variant}`} aria-labelledby={`reels-${variant}-heading`}>
-    <div className="reels-showcase-inner">
-      <div className="reels-showcase-heading"><div><span className="reels-eyebrow">{eyebrow}</span><h2 id={`reels-${variant}-heading`}>{heading}</h2><p>Short engineering explainers from creators across the web.</p></div><Link href="/reels" className="reels-view-all">View All Reels <span>↗</span></Link></div>
-      <div className="reels-showcase-grid">{reels.map((reel) => <ReelCard key={reel.id} reel={reel} compact/>)}</div>
+  const track = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const id = `reels-${variant}`;
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const measure = () => setEdges({
+      start: el.scrollLeft < 2,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2,
+    });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, []);
+
+  function advance(direction: number) {
+    const el = track.current;
+    const card = el?.firstElementChild;
+    if (el && card) el.scrollBy({ left: direction * (card.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap)) });
+  }
+
+  return <section className={styles.showcase} aria-labelledby={id + "-heading"}>
+    <div className={styles.inner}>
+      <div className={styles.heading}>
+        <div>
+          <span className={styles.eyebrow}><span aria-hidden="true">▶</span> Shorts · Reels</span>
+          <h2 id={id + "-heading"}>Engineering, <em>in a minute.</em></h2>
+          <p>Short engineering explainers from creators across the web. Learn something useful, one minute at a time.</p>
+        </div>
+        <Link href="/reels" className={styles.all}>View All Reels <span aria-hidden="true">→</span></Link>
+      </div>
+      <div className={styles.carousel}>
+        <div id={id + "-track"} className={styles.track} ref={track} role="region" aria-label="Featured engineering videos" tabIndex={0}>
+          {reels.map(reel => <ReelCard key={reel.id} reel={reel} compact/>)}
+        </div>
+        <div className={styles.controls}>
+          <button aria-label="Previous reel" aria-controls={id + "-track"} disabled={edges.start} onClick={() => advance(-1)}>←</button>
+          <button aria-label="Next reel" aria-controls={id + "-track"} disabled={edges.end} onClick={() => advance(1)}>→</button>
+        </div>
+      </div>
     </div>
   </section>;
 }
