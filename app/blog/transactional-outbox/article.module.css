@@ -79,3 +79,20 @@
   .flow li:nth-child(n) { grid-area: auto; }
   .flow li:nth-child(n + 2)::before { content: "↓"; top: auto; right: auto; left: calc(50% - 14px); bottom: 100%; }
 }
+
+:is(.share button, .diagram button, .related a) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: var(--cta-height); padding: var(--cta-padding); border: 1px solid transparent; border-radius: 999px;
+  background: var(--cta-secondary-fill); color: var(--home-ink); font: var(--cta-font);
+  box-shadow: var(--cta-secondary-shadow);
+  transition: background .18s, box-shadow .18s, transform .18s;
+}
+@media (hover: hover) {
+  :is(.share button, .diagram button, .related a):hover {
+  background: var(--cta-secondary-hover); border-color: transparent; box-shadow: var(--cta-secondary-hover-shadow);
+  }
+}
+:is(.share button, .diagram button, .related a):focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.share button, .diagram button, .related a) { transition: none; }
+}

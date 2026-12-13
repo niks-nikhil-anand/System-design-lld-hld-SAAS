@@ -88,3 +88,20 @@
 .poster span { display: grid; place-items: center; width: 20%; max-width: 62px; aspect-ratio: 1; background: #27253e; border: 1px solid #8876b3; border-radius: 10px; color: #d0bcff; }
 .poster span:last-child { background: #182b40; border-color: #567c9f; color: #99d4f3; }
 .poster svg { width: 50%; height: 50%; }
+
+:global(:is(.home-page, .journal-page)) .all {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: var(--cta-height); padding: var(--cta-padding); border: 1px solid transparent; border-radius: 999px;
+  background: var(--cta-secondary-fill); color: var(--home-ink); font: var(--cta-font);
+  box-shadow: var(--cta-secondary-shadow);
+  transition: background .18s, box-shadow .18s, transform .18s;
+}
+@media (hover: hover) {
+  :global(:is(.home-page, .journal-page)) .all:hover {
+  background: var(--cta-secondary-hover); border-color: transparent; box-shadow: var(--cta-secondary-hover-shadow);
+  }
+}
+:global(:is(.home-page, .journal-page)) .all:focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  :global(:is(.home-page, .journal-page)) .all { transition: none; }
+}

@@ -15,6 +15,10 @@
   --home-primary: linear-gradient(110deg, #803dda, #5850d8 65%, #3264bf);
   --cta-gradient: linear-gradient(105deg, #9435e7 0%, #6243db 25%, #087e9e 50%, #6243db 75%, #9435e7 100%);
   --cta-flow: none;
+  --cta-secondary-fill: linear-gradient(#10111e, #10111e) padding-box, linear-gradient(110deg, #9870c499, #3998b380) border-box;
+  --cta-secondary-hover: linear-gradient(#19182c, #151a2a) padding-box, linear-gradient(110deg, #bc8df6, #60c9dc) border-box;
+  --cta-secondary-shadow: inset 0 1px #ffffff08, 0 4px 14px #080a1533;
+  --cta-secondary-hover-shadow: inset 0 1px #ffffff12, 0 4px 18px #7356c126;
   --cta-height: 48px;
   --cta-padding: 10px 20px;
   --cta-font: 600 14px/1.4 var(--font);
@@ -480,3 +484,17 @@ body.mobile-menu-open{overflow:hidden}
 /* Leave room for the shared sticky navigation on in-page links. */
 html { scroll-padding-top: 84px; }
 @media (max-width:600px) { html { scroll-padding-top: 72px; } }
+
+.button.button-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: var(--cta-height); padding: var(--cta-padding); border: 1px solid transparent; border-radius: 999px;
+  background: var(--cta-secondary-fill); color: var(--home-ink); font: var(--cta-font);
+  box-shadow: var(--cta-secondary-shadow);
+  transition: background .18s, box-shadow .18s, transform .18s;
+}
+@media (hover: hover) {
+  .button.button-secondary:hover {
+  background: var(--cta-secondary-hover); border-color: transparent; box-shadow: var(--cta-secondary-hover-shadow);
+  }
+}
+.button.button-secondary:focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }

@@ -96,3 +96,20 @@
   .outcomes,.pair { grid-template-columns: minmax(0,1fr); }
   .diagramActions > * { flex-grow: 1; }
 }
+
+:is(.diagramActions a, .diagramActions button, .prompts button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: var(--cta-height); padding: var(--cta-padding); border: 1px solid transparent; border-radius: 999px;
+  background: var(--cta-secondary-fill); color: var(--home-ink); font: var(--cta-font);
+  box-shadow: var(--cta-secondary-shadow);
+  transition: background .18s, box-shadow .18s, transform .18s;
+}
+@media (hover: hover) {
+  :is(.diagramActions a, .diagramActions button, .prompts button):hover {
+  background: var(--cta-secondary-hover); border-color: transparent; box-shadow: var(--cta-secondary-hover-shadow);
+  }
+}
+:is(.diagramActions a, .diagramActions button, .prompts button):focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.diagramActions a, .diagramActions button, .prompts button) { transition: none; }
+}
