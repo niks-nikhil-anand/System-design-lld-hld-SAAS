@@ -1,0 +1,28 @@
+.home:global(.orb-chat-launcher) {
+  gap: 0;
+  padding-inline: 0;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #28213d, #171b2e);
+}
+
+.home > i { order: 1; margin-inline: 8px; }
+.prompt { overflow: hidden; white-space: nowrap; }
+.label { display: inline-flex; align-items: center; gap: 8px; padding-left: 14px; }
+
+@keyframes reveal {
+  0%, 84%, 100% { max-width: 0; opacity: 0; }
+  10%, 74% { max-width: 16rem; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prompt { animation: reveal 5s ease-in-out -.5s infinite; }
+  .home:focus-visible .prompt { animation: none; }
+}
+
+@media (hover: hover) {
+  .home:hover .prompt { animation: none; }
+}
+
+@media (max-width: 700px) {
+  .label kbd { display: none; }
+}
