@@ -169,3 +169,33 @@
 @media (prefers-reduced-motion: reduce) {
   .al-graph-node,.al-array-cell,.al-range-track i { transition: none; }
 }
+
+:is(.al-code-card, .al-demo-card, .al-concept-card, .al-algorithm-card) {
+  border-color: transparent;
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+}
+@media (hover: hover) {
+  :is(.al-code-card, .al-demo-card, .al-concept-card, .al-algorithm-card):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--home-card-hover);
+    box-shadow: var(--home-card-hover-shadow);
+  }
+}
+:is(.al-code-card, .al-demo-card, .al-concept-card, .al-algorithm-card):focus-within {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: var(--home-card-hover-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.al-code-card, .al-demo-card, .al-concept-card, .al-algorithm-card) { transition: box-shadow .18s, transform .18s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.al-code-card, .al-demo-card, .al-concept-card, .al-algorithm-card) { transition: none; transform: none; }
+}
+
+.al-algorithm-card.selected {
+  border-color: transparent;
+  background: var(--home-card-hover);
+  box-shadow: inset 3px 0 #a98be9, var(--home-card-hover-shadow);
+}
