@@ -1,5 +1,6 @@
 "use client";
 
+import { HeroSocialLinks } from "@/components/hero-social-links";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
@@ -313,6 +314,7 @@ export default function Playground() {
             <h1 id="pg-title">System design<br/><em>Playground.</em></h1>
             <p>Build an architecture on the canvas and see how each decision changes load, latency, and failure risk.</p>
             <div className={hero.actions}><a href="#pg-editor" onClick={() => setMobileView("canvas")}>Open the canvas <span aria-hidden="true">→</span></a></div>
+            <HeroSocialLinks/>
             <div className={hero.trust}>Drafts stay in your browser</div>
           </div>
           <figure className="pg-preview">
