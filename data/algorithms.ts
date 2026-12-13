@@ -52,7 +52,8 @@ export const algorithmDemos: AlgorithmDemo[] = [
       { title: "First window · max 3", explanation: "For [1, 3, -1], the deque keeps indices in decreasing value order. The front is the maximum.", active: [0, 1, 2], current: 1 },
       { title: "Slide right · max 3", explanation: "Drop the expired index 0. The window [3, -1, -3] still has 3 at the front.", active: [1, 2, 3], current: 1 },
       { title: "Slide right · max 5", explanation: "The new value 5 removes smaller values from the deque back, then becomes the next maximum.", active: [2, 3, 4], current: 4 },
-      { title: "Last window · max 6", explanation: "The final window [5, 3, 6] has 6 at the front. The output is [3, 3, 5, 5, 6].", active: [3, 4, 5], current: 5 },
+      { title: "Slide right · keep 5", explanation: "The window is now [-3, 5, 3]. The previous maximum is still inside the window.", active: [3, 4, 5], current: 4 },
+      { title: "Last window · max 6", explanation: "The final window [5, 3, 6] has 6 at the front. The output is [3, 3, 5, 5, 6].", active: [4, 5, 6], current: 6 },
     ],
   },
   {
@@ -60,7 +61,7 @@ export const algorithmDemos: AlgorithmDemo[] = [
     description: "Order a directed acyclic graph by repeatedly removing nodes with zero incoming edges.",
     frames: [
       { title: "Initialize the queue", explanation: "A and B have no incoming edges, so either can be processed first.", queue: ["A", "B"], order: [] },
-      { title: "Remove A", explanation: "Append A to the result. Removing its edge makes C's in-degree zero, so enqueue C.", queue: ["B", "C"], order: ["A"], current: 0 },
+      { title: "Remove A", explanation: "Append A to the result. C still depends on B, so only B remains in the queue.", queue: ["B"], order: ["A"], current: 0 },
       { title: "Remove B", explanation: "Append B. Its outgoing edge also points to C, which is now ready to process.", queue: ["C"], order: ["A", "B"], current: 1 },
       { title: "Finish the ordering", explanation: "Process C, then D. Every node appears once, so the graph is acyclic.", queue: [], order: ["A", "B", "C", "D"], current: 3 },
     ],

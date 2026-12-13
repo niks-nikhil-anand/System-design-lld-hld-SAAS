@@ -43,7 +43,7 @@ export function Header() {
   }, [open]);
   const close = () => drawer.current?.close();
   return <>
-    <header className={styles.header} data-scrolled={scrolled}>
+    <header className={styles.header} data-scrolled={scrolled} data-accent-cta={path === "/" || path === "/academy" || path === "/algorithms" || path === "/companies" || path === "/playground" || path === "/blog"}>
       <div className={styles.bar}>
         <Link href="/" className={styles.brand} aria-label="Stratum home"><StratumMark/>Stratum</Link>
         <div className={styles.desktop}><Navigation path={path}/></div>

@@ -59,3 +59,16 @@
   .track { scroll-behavior: auto; }
   .track .card:hover,.track .card:hover img { transform: none; }
 }
+
+
+:global(:is(.home-page, .journal-page)) .inner {
+  max-width: var(--home-width);
+  padding: var(--home-section-space) var(--home-gutter);
+}
+:global(:is(.home-page, .journal-page)) .track { --gap: var(--home-grid-gap); }
+:global(:is(.home-page, .journal-page)) .card { border-color: var(--home-line); border-radius: var(--home-radius); background: var(--home-card-surface); }
+:global(:is(.home-page, .journal-page)) .heading h2 { font-size: clamp(30px, 3.6vw, 46px); }
+:global(:is(.home-page, .journal-page)) .heading p { color: var(--home-copy); }
+:global(:is(.home-page, .journal-page)) .all { padding: 10px 16px; border: 1px solid var(--home-line); background: #10111e; font-size: 14px; font-weight: 550; }
+:global(:is(.home-page, .journal-page)) .carousel { margin-top: clamp(20px, 2.5vw, 32px); }
+:global(:is(.home-page, .journal-page)) .showcase :is(button,a,.track):focus-visible { outline: 3px solid var(--home-focus); }

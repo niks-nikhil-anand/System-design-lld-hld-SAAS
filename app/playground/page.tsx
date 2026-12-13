@@ -1,3 +1,4 @@
+import "./playground.css";
 import type { Metadata } from "next";
 import { Shell } from "@/components/site";
 import Playground from "@/components/playground";

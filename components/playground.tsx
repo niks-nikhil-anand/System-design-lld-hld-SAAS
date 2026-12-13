@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import Link from "next/link";
+import { HomeChatbot } from "./home-chatbot";
+import hero from "./home-hero.module.css";
+
 type Kind = "client" | "cdn" | "lb" | "gateway" | "service" | "worker" | "cache" | "sql" | "nosql" | "blob" | "queue";
 type NodeItem = { id: string; type: Kind; name: string; x: number; y: number; replicas: number; capacity: number; hit: number };
 type Edge = { id: string; from: string; to: string };
@@ -125,7 +129,7 @@ function computeMetrics(graph: Graph) {
 function getFindings(graph: Graph): Finding[] {
   const findings: Finding[] = [];
   const metrics = computeMetrics(graph);
-  const { nodes: nodeMap, incoming, outgoing, reachable, utilization, loads, p99, pathOk } = metrics;
+  const { nodes: nodeMap, outgoing, reachable, utilization, loads, p99, pathOk } = metrics;
   const clients = graph.nodes.filter((n) => n.type === "client");
   graph.edges.forEach((e) => {
     const from = nodeMap.get(e.from), to = nodeMap.get(e.to);
@@ -204,7 +208,7 @@ export default function Playground() {
   const [future, setFuture] = useState<Graph[]>([]);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ id: string; x: number; y: number; nodeX: number; nodeY: number } | null>(null);
+  const dragRef = useRef<{ id: string; x: number; y: number; nodeX: number; nodeY: number; graph: Graph } | null>(null);
   const panRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const findings = useMemo(() => getFindings(graph), [graph]);
   const metrics = useMemo(() => computeMetrics(graph), [graph]);
@@ -216,27 +220,53 @@ export default function Playground() {
   const selectedUtilization = selectedNode && selectedCapacity ? (metrics.utilization[selectedNode.id] || 0) * 100 : 0;
   const firstWarning = findings.find((f) => f.severity === "WARNING");
 
+  const fitCanvas = useCallback((nodes: NodeItem[]) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect?.width || !rect.height || !nodes.length) return;
+    const left = Math.min(...nodes.map(n => n.x));
+    const top = Math.min(...nodes.map(n => n.y));
+    const width = Math.max(...nodes.map(n => n.x + 172)) - left;
+    const height = Math.max(...nodes.map(n => n.y + 56)) - top;
+    const percent = Math.max(1, Math.floor(100 * Math.min(1, (rect.width - 24) / width, (rect.height - 40) / height)));
+    const scale = percent / 100;
+    setZoom(percent);
+    setPan({ x: (rect.width - width * scale) / 2 - left * scale, y: (rect.height - height * scale) / 2 - top * scale });
+  }, []);
+  const nodesRef = useRef(graph.nodes);
+  useEffect(() => { nodesRef.current = graph.nodes; }, [graph.nodes]);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("stratum.playground.url-shortener.v1");
-      if (raw) {
-        const draft = JSON.parse(raw) as { nodes?: NodeItem[]; edges?: Edge[]; savedAt?: string };
-        if (draft.nodes?.length && draft.edges) { setGraph({ nodes: draft.nodes, edges: draft.edges }); setSavedAt(draft.savedAt || ""); }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let lastWidth = 0;
+    let restored = false;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (!width || width === lastWidth) return;
+      lastWidth = width;
+      let nodes = nodesRef.current;
+      if (!restored) {
+        restored = true;
+        try {
+          const raw = localStorage.getItem("stratum.playground.url-shortener.v1");
+          const draft = raw && JSON.parse(raw);
+          if (draft && Array.isArray(draft.nodes) && Array.isArray(draft.edges)) {
+            nodes = draft.nodes;
+            setGraph({ nodes, edges: draft.edges });
+            setSavedAt(draft.savedAt || "");
+            setSelected(nodes.find(n => n.id === "n2")?.id ?? nodes[0]?.id ?? null);
+          }
+        } catch { /* Use the starter graph when local storage is unavailable. */ }
       }
-    } catch { /* Keep the starter design if browser storage is unavailable. */ }
-  }, []);
-
-  useEffect(() => {
-    if (window.innerWidth <= 760) {
-      setZoom(100);
-      setPan({ x: 0, y: -110 });
-    }
-  }, []);
+      fitCanvas(nodes);
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [fitCanvas]);
 
   const updateGraph = useCallback((next: Graph) => { setHistory((h) => [...h.slice(-39), graph]); setFuture([]); setGraph(next); setSubmission(false); }, [graph]);
   const updateNode = (id: string, patch: Partial<NodeItem>) => updateGraph({ ...graph, nodes: graph.nodes.map((n) => n.id === id ? { ...n, ...patch } : n) });
   const addComponent = (kind: Kind, x?: number, y?: number) => {
-    const id = `n${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+    const id = `n${crypto.getRandomValues(new Uint32Array(2)).join("-")}`;
     const count = graph.nodes.filter((n) => n.type === kind).length + 1;
     const name = count === 1 ? definitions[kind].label : `${definitions[kind].label} ${count}`;
     updateGraph({ ...graph, nodes: [...graph.nodes, { id, type: kind, name, x: x ?? 120 + (graph.nodes.length % 3) * 50, y: y ?? 230 + (graph.nodes.length % 4) * 65, replicas: 1, capacity: definitions[kind].capacity, hit: kind === "cache" || kind === "cdn" ? 80 : 0 }] });
@@ -248,37 +278,58 @@ export default function Playground() {
     if (!connectFrom) { setSelected(id); return; }
     if (connectFrom === id) { setConnectFrom(null); setToast("Choose a different component to connect."); return; }
     if (graph.edges.some((e) => e.from === connectFrom && e.to === id)) { setToast("These components are already connected."); setConnectFrom(null); return; }
-    updateGraph({ ...graph, edges: [...graph.edges, { id: `e${Date.now()}`, from: connectFrom, to: id }] }); setConnectFrom(null); setToast("");
+    updateGraph({ ...graph, edges: [...graph.edges, { id: `e${connectFrom}-${id}`, from: connectFrom, to: id }] }); setConnectFrom(null); setToast("");
   };
   const undo = () => { const prev = history.at(-1); if (!prev) return; setFuture((f) => [graph, ...f]); setGraph(prev); setHistory((h) => h.slice(0, -1)); };
   const redo = () => { const next = future[0]; if (!next) return; setHistory((h) => [...h, graph]); setGraph(next); setFuture((f) => f.slice(1)); };
-  const reset = () => { setHistory((h) => [...h.slice(-39), graph]); setFuture([]); setGraph(starter()); setSelected("n2"); setConfirmReset(false); setSubmission(false); setToast("Canvas reset to the starter design. Undo restores your work."); };
+  const reset = () => { setHistory((h) => [...h.slice(-39), graph]); setFuture([]); const next = starter(); setGraph(next); fitCanvas(next.nodes); setSelected("n2"); setConfirmReset(false); setSubmission(false); setToast("Canvas reset to the starter design. Undo restores your work."); };
   const save = () => { const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); try { localStorage.setItem("stratum.playground.url-shortener.v1", JSON.stringify({ ...graph, savedAt: time })); setSavedAt(time); setToast(`Draft saved in this browser at ${time}.`); } catch { setToast("Browser storage is unavailable, so this draft could not be saved."); } };
   const addHint = () => { const options = ["Start with the request path: who sends traffic, what runs the logic, and where does a short code → URL mapping live?", "Compare the read and write rates in the constraints. Which component receives redirect traffic, and what is its capacity per instance?", "Walk the redirect path one box at a time. If this single machine failed right now, would redirects still work?"]; if (hints.length < options.length) { setHints([...hints, options[hints.length]]); setLeftTab("problem"); setMobileView("brief"); } };
-  const startDrag = (id: string, e: React.PointerEvent<HTMLButtonElement>) => { const node = graph.nodes.find((n) => n.id === id); if (!node || connectFrom) return; e.preventDefault(); dragRef.current = { id, x: e.clientX, y: e.clientY, nodeX: node.x, nodeY: node.y }; e.currentTarget.setPointerCapture(e.pointerId); };
-  const moveNode = (e: React.PointerEvent<HTMLButtonElement>) => { const drag = dragRef.current; if (!drag || !canvasRef.current) return; const scale = zoom / 100; const rect = canvasRef.current.getBoundingClientRect(); const x = Math.max(8, Math.min(780, drag.nodeX + (e.clientX - drag.x) / scale)); const y = Math.max(8, Math.min(500, drag.nodeY + (e.clientY - drag.y) / scale)); setGraph((g) => ({ ...g, nodes: g.nodes.map((n) => n.id === drag.id ? { ...n, x, y } : n) })); };
-  const endDrag = (e: React.PointerEvent<HTMLButtonElement>) => { if (dragRef.current) { dragRef.current = null; setHistory((h) => [...h.slice(-39), graph]); e.currentTarget.releasePointerCapture(e.pointerId); } };
-  const startPan = (e: React.PointerEvent<HTMLDivElement>) => { if ((e.target as HTMLElement).closest(".pg-node")) return; panRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const startDrag = (id: string, e: React.PointerEvent<HTMLButtonElement>) => { const node = graph.nodes.find((n) => n.id === id); if (!node || connectFrom) return; e.preventDefault(); dragRef.current = { id, x: e.clientX, y: e.clientY, nodeX: node.x, nodeY: node.y, graph }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const moveNode = (e: React.PointerEvent<HTMLButtonElement>) => { const drag = dragRef.current; if (!drag || !canvasRef.current) return; const scale = zoom / 100; const x = Math.max(8, Math.min(780, drag.nodeX + (e.clientX - drag.x) / scale)); const y = Math.max(8, Math.min(500, drag.nodeY + (e.clientY - drag.y) / scale)); setGraph((g) => ({ ...g, nodes: g.nodes.map((n) => n.id === drag.id ? { ...n, x, y } : n) })); };
+  const endDrag = (e: React.PointerEvent<HTMLButtonElement>) => { const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    const node = graph.nodes.find(n => n.id === drag.id);
+    if (node && (node.x !== drag.nodeX || node.y !== drag.nodeY)) {
+      setHistory(h => [...h.slice(-39), drag.graph]);
+      setFuture([]);
+    }
+    e.currentTarget.releasePointerCapture(e.pointerId); };
+  const startPan = (e: React.PointerEvent<HTMLDivElement>) => { if ((e.target as Element).closest("button, .pg-toast")) return; panRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y }; e.currentTarget.setPointerCapture(e.pointerId); };
   const movePan = (e: React.PointerEvent<HTMLDivElement>) => { const drag = panRef.current; if (drag) setPan({ x: drag.panX + e.clientX - drag.x, y: drag.panY + e.clientY - drag.y }); };
   const endPan = (e: React.PointerEvent<HTMLDivElement>) => { if (panRef.current) { panRef.current = null; e.currentTarget.releasePointerCapture(e.pointerId); } };
 
-  const useMobileView = (view: "brief" | "canvas" | "review") => { setMobileView(view); if (view === "review") setRightTab("feedback"); if (view === "brief") setLeftTab("problem"); };
+  const switchMobileView = (view: "brief" | "canvas" | "review") => { setMobileView(view); if (view === "review") setRightTab("feedback"); if (view === "brief") setLeftTab("problem"); };
   const requirementStatuses = getRequirementStatuses(graph);
 
   return <div className="playground-page">
-    <div className="pg-wrap">
-      <div className="pg-head">
-        <div className="pg-head-row">
-          <div className="pg-intro"><nav className="pg-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span className="pg-sep">/</span><span>Playground</span></nav><h1>Playground</h1><p>Practise system design on a live canvas. Pick a scenario, build an architecture from real building blocks, and get specific feedback on load, latency and failure as you go.</p></div>
-          <div className="pg-trust"><span>No sign-up</span><span>·</span><span>Drafts stay in your browser</span></div>
+    <section className={hero.hero} aria-labelledby="pg-title">
+      <div className={hero.wrap}>
+        <nav className="pg-crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span aria-current="page">Playground</span></nav>
+        <div className={hero.layout}>
+          <div className={hero.copy}>
+            <span className={hero.eyebrow}>Architecture lab</span>
+            <h1 id="pg-title">System design<br/><em>Playground.</em></h1>
+            <p>Build an architecture on the canvas and see how each decision changes load, latency, and failure risk.</p>
+            <div className={hero.actions}><a href="#pg-editor" onClick={() => setMobileView("canvas")}>Open the canvas <span aria-hidden="true">→</span></a></div>
+            <div className={hero.trust}>Drafts stay in your browser</div>
+          </div>
+          <figure className="pg-preview">
+            <figcaption><span>URL Shortener</span><small>Starter architecture</small></figcaption>
+            <div className="pg-preview-path">{starter().nodes.map(node => <div key={node.id}><Icon kind={node.type}/><span>{node.name}</span></div>)}</div>
+            <div className="pg-preview-stats">{[constraints[0], constraints[3]].map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+          </figure>
         </div>
-        <section className="pg-scenario-section" aria-labelledby="pg-scenario-title">
-          <div className="pg-row pg-between"><h2 id="pg-scenario-title" className="pg-eyebrow">Choose a scenario</h2><span className="pg-xs pg-muted pg-desktop-only">More scenarios ship one at a time</span></div>
-          <div className="pg-scenarios">{scenarioCards.map((item) => <button key={item.name} className={`pg-card pg-scenario ${item.available ? "is-active" : "is-disabled"}`} aria-pressed={item.available} disabled={!item.available}><span className="pg-row pg-between pg-scenario-meta"><span className={`pg-badge ${item.badge}`}>{item.level}</span><span className="pg-xs pg-muted pg-mono">{item.available ? "Available" : "Coming next"}</span></span><span className="pg-h4">{item.name}</span><span className="pg-sm pg-muted">{item.desc}</span></button>)}</div>
-        </section>
       </div>
-
-      <div className="pg-mobile-segment" role="group" aria-label="Workspace view">{([["brief", "Brief"], ["canvas", "Canvas"], ["review", `Review · ${findings.length}`]] as const).map(([id, label]) => <button key={id} className={mobileView === id ? "on" : ""} aria-pressed={mobileView === id} onClick={() => useMobileView(id)}>{label}</button>)}</div>
+    </section>
+    <div className="pg-wrap">
+        <section className="pg-scenario-section" aria-labelledby="pg-scenario-title">
+          <h2 id="pg-scenario-title">Choose a scenario</h2>
+          <div className="pg-scenarios">{scenarioCards.map((item) => <button key={item.name} className={`pg-card pg-scenario ${item.available ? "is-active" : "is-disabled"}`} onClick={() => { setMobileView("canvas"); document.getElementById("pg-editor")?.focus(); }} disabled={!item.available}><span className="pg-row pg-between pg-scenario-meta"><span className={`pg-badge ${item.badge}`}>{item.level}</span><span className="pg-xs pg-muted pg-mono">{item.available ? "Available" : "Coming next"}</span></span><span className="pg-h4">{item.name}</span><span className="pg-sm pg-muted">{item.desc}</span></button>)}</div>
+        </section>
+      <h2 id="pg-editor" tabIndex={-1}>Architecture workspace</h2>
+      <div className="pg-mobile-segment" role="group" aria-label="Workspace view">{([["brief", "Brief"], ["canvas", "Canvas"], ["review", `Review · ${findings.length}`]] as const).map(([id, label]) => <button key={id} className={mobileView === id ? "on" : ""} aria-pressed={mobileView === id} onClick={() => switchMobileView(id)}>{label}</button>)}</div>
       <div className="pg-workspace">
         <aside className={`pg-col pg-left ${mobileView === "brief" ? "mobile-on" : ""}`} aria-label="Problem and components">
           <div className="pg-tabs" role="tablist" aria-label="Problem and components"><button role="tab" aria-selected={leftTab === "problem"} className={leftTab === "problem" ? "on" : ""} onClick={() => setLeftTab("problem")}>Problem</button><button role="tab" aria-selected={leftTab === "components"} className={leftTab === "components" ? "on" : ""} onClick={() => setLeftTab("components")}>Components</button></div>
@@ -297,7 +348,7 @@ export default function Playground() {
         <section className={`pg-col pg-center ${mobileView === "canvas" ? "mobile-on" : ""}`} aria-label="Architecture canvas">
           <div className="pg-toolbar" role="toolbar" aria-label="Canvas tools">
             <div className="pg-row pg-tools"><button className="pg-btn pg-icon-btn" aria-label="Undo" disabled={!history.length} onClick={undo}>↶</button><button className="pg-btn pg-icon-btn" aria-label="Redo" disabled={!future.length} onClick={redo}>↷</button><span className="pg-divider" /><button className={`pg-btn pg-btn-sm ${connectFrom ? "on" : "ghost"}`} disabled={!selectedNode} onClick={beginConnect}><span className="pg-link-symbol">⎯</span>Connect</button><button className="pg-btn pg-icon-btn" aria-label="Delete selected component" disabled={!selected} onClick={() => selected && removeNode(selected)}>⌫</button><button className="pg-btn pg-btn-sm pg-mobile-add" onClick={() => { setLeftTab("components"); setMobileView("brief"); }}>＋ Add</button></div>
-            <div className="pg-row pg-tools"><button className="pg-btn pg-icon-btn" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(40, z - 10))}>−</button><span className="pg-mono pg-xs pg-muted pg-zoom">{zoom}%</span><button className="pg-btn pg-icon-btn" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(150, z + 10))}>＋</button><button className="pg-btn pg-btn-sm ghost" onClick={() => { const rect = canvasRef.current?.getBoundingClientRect(); const maxX = Math.max(0, ...graph.nodes.map((n) => n.x + 172)); const maxY = Math.max(0, ...graph.nodes.map((n) => n.y + 56)); const fit = Math.min(1, (rect ? rect.width - 32 : maxX) / maxX, (rect ? rect.height - 32 : maxY) / maxY); setZoom(Math.max(40, Math.round(fit * 100))); setPan({ x: rect ? (rect.width - maxX * fit) / 2 : 0, y: rect ? (rect.height - maxY * fit) / 2 : 0 }); setToast("Canvas fitted to view."); }}>Fit</button><button className="pg-btn pg-btn-sm ghost" onClick={() => setConfirmReset(true)}>Reset</button></div>
+            <div className="pg-row pg-tools"><button className="pg-btn pg-icon-btn" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(10, z - 10))}>−</button><span className="pg-mono pg-xs pg-muted pg-zoom">{zoom}%</span><button className="pg-btn pg-icon-btn" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(150, z + 10))}>＋</button><button className="pg-btn pg-btn-sm ghost" onClick={() => { fitCanvas(graph.nodes); setToast("Canvas fitted to view."); }}>Fit</button><button className="pg-btn pg-btn-sm ghost" onClick={() => setConfirmReset(true)}>Reset</button></div>
           </div>
           <div ref={canvasRef} className={`pg-canvas ${connectFrom ? "is-connecting" : ""}`} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const kind = e.dataTransfer.getData("application/stratum-component") as Kind; if (!definitions[kind]) return; const rect = e.currentTarget.getBoundingClientRect(); addComponent(kind, (e.clientX - rect.left - pan.x) / (zoom / 100) - 86, (e.clientY - rect.top - pan.y) / (zoom / 100) - 28); }}>
             <div className="pg-world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`, transformOrigin: "top left" }}>
@@ -326,7 +377,7 @@ export default function Playground() {
               <div className="pg-col" style={{ gap: 8 }}><span className="pg-eyebrow">Connections</span><span className="pg-xs pg-muted">Calls</span>{graph.edges.filter((e) => e.from === selectedNode.id).map((e) => <div className="pg-connection" key={e.id}><span>→ {graph.nodes.find((n) => n.id === e.to)?.name}</span><button aria-label="Remove connection" onClick={() => updateGraph({ ...graph, edges: graph.edges.filter((edge) => edge.id !== e.id) })}>×</button></div>)}{graph.edges.filter((e) => e.to === selectedNode.id).map((e) => <div className="pg-connection" key={`in-${e.id}`}><span>← {graph.nodes.find((n) => n.id === e.from)?.name}</span><button aria-label="Remove connection" onClick={() => updateGraph({ ...graph, edges: graph.edges.filter((edge) => edge.id !== e.id) })}>×</button></div>)}{!graph.edges.some((e) => e.from === selectedNode.id || e.to === selectedNode.id) && <span className="pg-xs pg-muted">No connections yet.</span>}</div>
             </> : <div className="pg-empty-copy"><b>Select a component</b><span className="pg-sm pg-muted">Choose a node on the canvas to inspect and configure it.</span></div> : <div className="pg-findings">
               <div className="pg-card pg-scope-note"><span className="pg-badge b-ac">TEACHING MODEL</span><p className="pg-xs pg-muted">Checks are rule-based estimates from your scenario and configured capacities, not a production traffic simulator.</p></div>
-              {findings.map((f) => { const node = graph.nodes.find((n) => n.id === f.nodeId); return <article className="pg-card pg-finding" key={f.title}><div className="pg-row pg-between"><span className={`pg-badge ${f.severity === "ERROR" ? "b-hard" : f.severity === "WARNING" ? "b-med" : "b-easy"}`}>{f.severity}</span>{node && <button className="pg-link" onClick={() => { setSelected(node.id); setHighlighted(node.id); setRightTab("inspect"); }}>Show on canvas ↗</button>}</div><h3>{f.title}</h3><dl><dt>What’s happening</dt><dd>{f.happening}</dd><dt>Why it matters</dt><dd>{f.why}</dd><dt>Investigate</dt><dd>{f.investigate}</dd></dl></article>; })}
+              {findings.map((f) => { const node = graph.nodes.find((n) => n.id === f.nodeId); return <article className="pg-card pg-finding" key={f.title}><div className="pg-row pg-between"><span className={`pg-badge ${f.severity === "ERROR" ? "b-hard" : f.severity === "WARNING" ? "b-med" : "b-easy"}`}>{f.severity}</span>{node && <button className="pg-link" onClick={() => { setSelected(node.id); setHighlighted(node.id); setRightTab("inspect"); setMobileView("canvas"); }}>Show on canvas ↗</button>}</div><h3>{f.title}</h3><dl><dt>What’s happening</dt><dd>{f.happening}</dd><dt>Why it matters</dt><dd>{f.why}</dd><dt>Investigate</dt><dd>{f.investigate}</dd></dl></article>; })}
             </div>}
           </div>
         </aside>
@@ -339,5 +390,6 @@ export default function Playground() {
       </div>
       {submission && <section className="pg-card pg-summary" aria-labelledby="pg-summary-title"><div className="pg-row pg-between"><div className="pg-col"><span className="pg-eyebrow">Submission summary · attempt 1</span><h2 className="pg-h3" id="pg-summary-title">{findings.some((f) => f.severity === "ERROR") ? "Your design has a few gaps to explore" : "Design check complete"}</h2></div><button className="pg-btn pg-btn-sm" onClick={() => setSubmission(false)}>Close summary</button></div><div className="pg-summary-grid"><div className="pg-col"><span className="pg-eyebrow">What was checked</span>{["Request path", "Durable mapping storage", "Peak throughput", "Redirect latency", "Single points of failure", "Asynchronous click events"].map((check) => <div className="pg-kv" key={check}><span>{check}</span><span className="pg-xs pg-muted">Reviewed</span></div>)}</div><div className="pg-col"><span className="pg-eyebrow">What to improve next</span>{findings.slice(0, 3).map((f) => <div key={f.title} className="pg-card flat"><b className="pg-h4">{f.title}</b><span className="pg-sm pg-muted">{f.investigate}</span></div>)}<div className="pg-kv"><span>Hints</span><span className="pg-mono">{hints.length} of 3 used</span></div><p className="pg-xs pg-muted">This score is based on a simplified, rule-based teaching model.</p></div></div></section>}
     </div>
+    <HomeChatbot/>
   </div>;
 }

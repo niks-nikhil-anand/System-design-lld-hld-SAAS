@@ -1,18 +1,105 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ReelsShowcase } from "@/components/reels-gallery";
-const tags=["All","System Design","Distributed Systems","Databases","Caching","Backend","Architecture","DSA","Postmortems"];
-const articles=[
- {category:"Databases",title:"Composite indexes: the column order actually matters",summary:"Reading EXPLAIN for the three queries every app runs.",date:"Dec 2, 2026 · 10 min read",minutes:10,visual:"sql"},
- {category:"Distributed systems",title:"Raft in 12 diagrams",summary:"Leader election, log replication and why terms exist.",date:"Nov 26, 2026 · 16 min read",minutes:16,visual:"raft"},
- {category:"Caching",title:"Why your cache stampede happened at 9:00 sharp",summary:"Synchronized TTLs, request coalescing and jitter.",date:"Nov 18, 2026 · 9 min read",minutes:9,visual:"bars"},
- {category:"Backend",title:"Idempotency keys, explained with a payment retry",summary:"Storage, expiry and the race nobody mentions.",date:"Nov 11, 2026 · 11 min read",minutes:11,visual:"payment"},
+import { useRef, useState } from "react";
+import { ReelsShowcase } from "./reels-gallery";
+import { HomeChatbot } from "./home-chatbot";
+import { NavSymbol } from "./nav-symbol";
+import hero from "./home-hero.module.css";
+import styles from "./blog-listing.module.css";
+
+const articles = [
+  { id: "composite-indexes", category: "Databases", title: "Composite indexes: the column order actually matters", summary: "Reading EXPLAIN for the three queries every app runs.", date: "Dec 2, 2026", minutes: 10, preview: "For a query filtering on user_id and sorting by created_at, try an index on (user_id, created_at). Check the plan for an index scan and see whether PostgreSQL still needs a separate sort." },
+  { id: "raft", category: "Distributed Systems", title: "Raft in 12 diagrams", summary: "Leader election, log replication and why terms exist.", date: "Nov 26, 2026", minutes: 16, preview: "Follow one log entry from the leader to the followers. In a three-node cluster, the leader can commit an entry from its current term once a second node has stored it." },
+  { id: "cache-stampede", category: "Caching", title: "Why your cache stampede happened at 9:00 sharp", summary: "Synchronized TTLs, request coalescing and jitter.", date: "Nov 18, 2026", minutes: 9, preview: "When many keys expire together, requests that were cheap cache hits reach the database at once. Jitter spreads expirations over time. Request coalescing lets callers waiting for the same key share one refresh." },
+  { id: "idempotency-keys", category: "Backend", title: "Idempotency keys, explained with a payment retry", summary: "Storage, expiry and the race nobody mentions.", date: "Nov 11, 2026", minutes: 11, preview: "A timeout can hide a successful payment. Reusing the same key on a retry lets the server recognize the operation. Reserving that key atomically keeps two simultaneous retries from starting two charges." },
 ];
-const popular=["Kafka partitions and consumer groups","Postgres isolation levels by example","Token bucket vs sliding window","Reading a flame graph"];
-function FeaturedDiagram(){return <div className="journal-feature-diagram"><span className="feature-line line-a"/><span className="feature-line line-b"/><span className="feature-line line-c"/><div className="feature-node order">Order Service<small>BEGIN; INSERT…</small></div><div className="feature-node outbox">orders + outbox<small>one transaction</small></div><div className="feature-node relay">Relay / CDC<small>polls outbox</small></div><div className="feature-node kafka">Kafka<small>orders.v2</small></div></div>}
-function ArticleVisual({visual}:{visual:string}){if(visual==="sql")return <pre className="journal-card-visual code-visual"><span>SELECT</span> * <span>FROM</span> orders{"\n"}<span>WHERE</span> user_id = <i>$1</i>{"\n"}<span>ORDER BY</span> created_at <span>DESC</span>;{"\n"}<small>-- Index Scan using idx_user_created</small></pre>;if(visual==="raft")return <div className="journal-card-visual raft-visual"><span className="raft-leader">Leader</span><i/><span className="raft-follower follower-one">F1</span><span className="raft-follower follower-two">F2</span></div>;if(visual==="bars")return <div className="journal-card-visual bar-visual">{[20,24,92,80,30,22].map((height,i)=><i key={i} style={{height:`${height}%`}}/>)}</div>;return <pre className="journal-card-visual code-visual payment-visual"><span>POST</span> /payments{"\n"}<b>Idempotency-Key</b>: <i>7c1e…f2</i>{"\n"}<small># retry → same response, no double charge</small></pre>}
-export default function BlogListing(){const [query,setQuery]=useState("");const [category,setCategory]=useState("All");const [sort,setSort]=useState("Newest");const filtered=useMemo(()=>{const q=query.trim().toLowerCase();const list=articles.filter(a=>(category==="All"||a.category.toLowerCase()===category.toLowerCase())&&(!q||`${a.category} ${a.title} ${a.summary}`.toLowerCase().includes(q)));return sort==="Most read"?[...list].sort((a,b)=>b.minutes-a.minutes):list},[category,query,sort]);return <div className="journal-page"><section className="journal-intro"><div className="journal-wrap"><div className="journal-intro-row"><div className="journal-intro-copy"><span className="journal-eyebrow">The Stratum Journal</span><h1>Engineering, explained properly.</h1><p>Deep dives, postmortem breakdowns and architecture notes. New essays every Tuesday.</p></div><label className="journal-search"><span>⌕</span><input aria-label="Search articles" placeholder="Search articles" value={query} onChange={e=>setQuery(e.target.value)}/></label></div><div className="journal-tags">{tags.map(tag=><button key={tag} className={category===tag?"active":""} onClick={()=>setCategory(tag)}>{tag}</button>)}</div></div></section>
-<section className="journal-featured-wrap"><div className="journal-wrap"><Link href="/blog/transactional-outbox" className="journal-featured"><FeaturedDiagram/><div className="journal-feature-copy"><div className="journal-feature-kicker"><span>FEATURED</span><i/> <span>Architecture</span></div><h2>The transactional outbox, without the hand-waving</h2><p>How to publish an event exactly when your database commits — and the duplicate, ordering and poison-message edge cases that tutorials skip.</p><div className="journal-author"><span>SE</span><div><b>Stratum Editorial</b><small>Dec 8, 2026 · 13 min read</small></div></div></div></Link></div></section>
-<section className="journal-content journal-wrap"><div className="journal-main"><div className="journal-latest-head"><h2>Latest</h2><div className="journal-sort"><button className={sort==="Newest"?"active":""} onClick={()=>setSort("Newest")}>Newest</button><button className={sort==="Most read"?"active":""} onClick={()=>setSort("Most read")}>Most read</button></div></div><div className="journal-articles">{filtered.map(article=><Link href="/blog/transactional-outbox" className="journal-article" key={article.title}><ArticleVisual visual={article.visual}/><span className="journal-eyebrow">{article.category}</span><h3>{article.title}</h3><p>{article.summary}</p><small>{article.date}</small></Link>)}{filtered.length===0&&<p className="journal-empty">No articles match your search. Try another term or category.</p>}</div><div className="journal-pagination"><nav aria-label="Journal pages"><button className="active">1</button><button>2</button><button>3</button><span>…</span><button>12</button></nav><button className="journal-load-more">Load more</button></div></div><aside className="journal-sidebar"><div className="popular-guides"><div className="journal-eyebrow">Popular technical guides</div>{popular.map((title,i)=><Link href="/blog/transactional-outbox" key={title}><span>{String(i+1).padStart(2,"0")}</span><span><b>{title}</b><small>{["14 min","12 min","8 min","10 min"][i]}</small></span></Link>)}</div></aside></section><ReelsShowcase variant="blog"/><Link href="/academy" className="journal-orb"><i aria-hidden="true" />Ask ORB<kbd>⌘J</kbd></Link></div>}
+const categories = ["All", ...new Set(articles.map(article => article.category))];
+const guides = [
+  ["Kafka partitions and consumer groups", "Apache Kafka", "https://kafka.apache.org/intro/"],
+  ["Postgres isolation levels by example", "PostgreSQL", "https://www.postgresql.org/docs/current/transaction-iso.html"],
+  ["Token bucket vs sliding window", "Redis", "https://redis.io/tutorials/howtos/ratelimiting/"],
+  ["Reading a flame graph", "Brendan Gregg", "https://www.brendangregg.com/flamegraphs.html"],
+];
+
+function FeaturedStory() {
+  return <Link href="/blog/transactional-outbox" className={styles.feature} aria-labelledby="featured-title">
+    <div className={styles.flow} aria-hidden="true">
+      <span><NavSymbol name="server"/>Order service</span><i>→</i><span><NavSymbol name="database"/>Orders + outbox</span>
+      <span><NavSymbol name="layers"/>Kafka</span><i>←</i><span><NavSymbol name="network"/>Relay / CDC</span>
+    </div>
+    <div className={styles.featureCopy}>
+      <span className={styles.label}>Featured · Architecture</span>
+      <h2 id="featured-title">The transactional outbox, without the hand-waving</h2>
+      <p>How to publish events after your database commits, and handle duplicates, ordering, and poison messages.</p>
+      <div className={styles.meta}><small>Stratum Editorial · 8 min read</small><NavSymbol name="arrow"/></div>
+    </div>
+  </Link>;
+}
+
+function ArticleVisual({ id }: { id: string }) {
+  if (id === "raft") return <div className={styles.graph}>
+    <b>Leader</b><div><span>Follower 1</span><span>Follower 2</span></div>
+  </div>;
+  if (id === "cache-stampede") return <div className={styles.chart}>
+    {[16, 18, 23, 92, 87, 52, 31, 23, 19].map((height, i) => <i key={i} style={{height: height + "%"}}/>)}
+  </div>;
+  if (id === "composite-indexes") return <pre><b>SELECT</b> * <b>FROM</b> orders{"\n"}<b>WHERE</b> user_id = $1{"\n"}<b>ORDER BY</b> created_at DESC;</pre>;
+  return <pre><b>POST</b> /payments{"\n"}Idempotency-Key: 7c1e…f2{"\n"}<em># retry → same response</em></pre>;
+}
+
+export default function BlogListing() {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState("Newest");
+  const search = useRef<HTMLInputElement>(null);
+  const term = query.trim().toLowerCase();
+  const filtered = articles.filter(article =>
+    (category === "All" || article.category === category) &&
+    [article.title, article.summary, article.category].join(" ").toLowerCase().includes(term)
+  );
+  if (sort === "Shortest read") filtered.sort((a, b) => a.minutes - b.minutes);
+
+  return <div className={`journal-page ${styles.page}`}>
+    <section className={hero.hero} aria-labelledby="journal-title"><div className={hero.wrap}>
+      <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span aria-current="page">Blogs</span></nav>
+      <div className={hero.layout}>
+        <div className={hero.copy}><span className={hero.eyebrow}>The Stratum Journal</span>
+          <h1 id="journal-title">Engineering,<br/><em>explained properly.</em></h1>
+          <p>Deep dives, postmortem breakdowns and architecture notes. New essays every Tuesday.</p>
+          <div className={hero.actions}><a href="#latest">Browse the journal <NavSymbol name="arrow"/></a></div>
+        </div>
+        <FeaturedStory/>
+      </div>
+    </div></section>
+    <section className={styles.library} aria-labelledby="latest">
+      <h2 id="latest" tabIndex={-1}>Latest articles</h2>
+      <div className={styles.tools}>
+        <label className={styles.search}><NavSymbol name="search"/><input type="search" ref={search} aria-label="Search latest articles" placeholder="Search latest articles" value={query} onChange={event => setQuery(event.target.value)}/></label>
+        <label className={styles.sort}>Sort by<select value={sort} onChange={event => setSort(event.target.value)}><option>Newest</option><option>Shortest read</option></select></label>
+      </div>
+      <div className={styles.filters} role="group" aria-label="Filter articles by topic">{categories.map(tag =>
+        <button key={tag} type="button" aria-pressed={category === tag} onClick={() => setCategory(tag)}>{tag}</button>
+      )}</div>
+      <div className={styles.layout}>
+        <div>
+          <div className={styles.grid}>{filtered.map(article =>
+            <article className={styles.card} id={article.id} key={article.id}>
+              <div className={styles.visual} aria-hidden="true"><ArticleVisual id={article.id}/></div>
+              <span className={styles.label}>{article.category}</span><h3>{article.title}</h3><p>{article.summary}</p>
+              <small>{article.date} · {article.minutes} min read</small>
+              <details className={styles.preview}><summary>Article preview</summary><p>{article.preview}</p></details>
+            </article>
+          )}
+          {!filtered.length && <div className={styles.empty}><p>No articles match those filters.</p><button onClick={() => { setQuery(""); setCategory("All"); search.current?.focus(); }}>Reset filters</button></div>}
+          </div>
+          <p className={styles.count} role="status">{filtered.length} of {articles.length} articles</p>
+        </div>
+        <aside className={styles.guides} aria-labelledby="guide-title"><h3 id="guide-title">Popular technical guides</h3>
+          {guides.map(([title, publisher, url]) => <a key={url} href={url}><span><strong>{title}</strong><small>{publisher}</small></span><span aria-hidden="true">↗</span></a>)}
+        </aside>
+      </div>
+    </section>
+    <ReelsShowcase variant="blog"/><HomeChatbot/>
+  </div>;
+}

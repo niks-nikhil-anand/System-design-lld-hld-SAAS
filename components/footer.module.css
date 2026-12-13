@@ -36,3 +36,12 @@
   .footer a { transition: none; }
   :global(html):has(.footer) { scroll-behavior: auto; }
 }
+
+
+:global(main:has(.home-page, .academy-page, .algorithm-page, .companies-page, .playground-page, .journal-page)) + .footer .inner {
+  max-width: var(--home-width);
+  padding: var(--home-section-space) var(--home-gutter) max(88px, env(safe-area-inset-bottom));
+}
+:global(main:has(.home-page, .academy-page, .algorithm-page, .companies-page, .playground-page, .journal-page)) + .footer .main { gap: var(--home-grid-gap); }
+:global(main:has(.home-page, .academy-page, .algorithm-page, .companies-page, .playground-page, .journal-page)) + .footer :is(.about p, .column a, .bottom) { color: var(--home-copy); }
+:global(main:has(.home-page, .academy-page, .algorithm-page, .companies-page, .playground-page, .journal-page)) + .footer a:focus-visible { outline: 3px solid var(--home-focus); }

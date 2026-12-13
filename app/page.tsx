@@ -1,3 +1,8 @@
+import Image from "next/image";
+import { algorithmDemos } from "@/data/algorithms";
+import styles from "./home-sections.module.css";
+import { NavSymbol } from "@/components/nav-symbol";
+import categoryStyles from "./home-categories.module.css";
 import HomeHero from "@/components/home-hero";
 import Link from "next/link";
 import { Shell } from "@/components/site";
@@ -5,15 +10,15 @@ import { HomeChatbot } from "@/components/home-chatbot";
 import { ReelsShowcase } from "@/components/reels-gallery";
 
 const categories = [
-  ["System Design", "Scalability, availability and the trade-offs behind real production systems.", "48 topics", "▦"],
-  ["High-Level Design", "Components, data flow and capacity estimates for end-to-end products.", "32 case studies", "⌘"],
-  ["Low-Level Design", "Classes, interfaces, SOLID and the patterns that keep code changeable.", "26 exercises", "◇"],
-  ["Distributed Systems", "Consensus, replication, partitions and what happens when the network lies.", "22 topics", "⠿"],
-  ["Data Structures & Algorithms", "Patterns, complexity and step-by-step visual walkthroughs.", "140 algorithms", "‹ ›"],
-  ["Database Engineering", "Indexes, isolation levels, sharding and choosing the right store.", "30 topics", "▤"],
-  ["Software Architecture", "Monoliths, microservices, hexagonal and event-driven styles.", "19 topics", "⌂"],
-  ["Backend Engineering", "APIs, auth, background jobs, observability and deployment.", "35 topics", "▣"],
-];
+  ["System Design", "Scalability, availability and the trade-offs behind real production systems.", "48 topics", "network", "/academy"],
+  ["High-Level Design", "Components, data flow and capacity estimates for end-to-end products.", "32 case studies", "layers", "/academy"],
+  ["Low-Level Design", "Classes, interfaces, SOLID and the patterns that keep code changeable.", "26 exercises", "canvas", "/academy"],
+  ["Distributed Systems", "Consensus, replication, partitions and what happens when the network lies.", "22 topics", "cluster", "/academy"],
+  ["Data Structures & Algorithms", "Patterns, complexity and step-by-step visual walkthroughs.", "140 algorithms", "code", "/algorithms"],
+  ["Database Engineering", "Indexes, isolation levels, sharding and choosing the right store.", "30 topics", "database", "/academy"],
+  ["Software Architecture", "Monoliths, microservices, hexagonal and event-driven styles.", "19 topics", "blocks", "/academy"],
+  ["Backend Engineering", "APIs, auth, background jobs, observability and deployment.", "35 topics", "server", "/academy"],
+] as const;
 const designs = [
   ["BEGINNER", "18 min", "URL Shortener", "Base62 IDs, read-heavy caching and 301 vs 302 redirects at 100:1 read/write.", "Hashing", "Cache", "KV store"],
   ["ADVANCED", "34 min", "WhatsApp Architecture", "Persistent connections, message fan-out, delivery receipts and E2E key exchange.", "WebSockets", "Erlang", "Queues"],
@@ -22,26 +27,28 @@ const designs = [
   ["INTERMEDIATE", "29 min", "YouTube Architecture", "Upload, transcode and serve: chunked uploads, DAG transcoding and view counting.", "Blob storage", "Workers"],
   ["ADVANCED", "33 min", "Uber Architecture", "Geospatial indexing with H3, driver matching and surge pricing under load.", "Geohash", "Matching"],
 ];
-const algorithms = [
-  ["Dijkstra's Shortest Path", "Graphs · O((V+E) log V)", "MED"],
-  ["Binary Search on Answer", "Search · O(log n)", "EASY"],
-  ["Sliding Window Maximum", "Deque · O(n)", "HARD"],
-  ["Topological Sort (Kahn)", "Graphs · O(V+E)", "MED"],
-];
+const designFlows = [
+  ["Redirect", "Cache", "URL store"],
+  ["Sender", "Queue", "Phone", "Web"],
+  ["Publish", "Fan-out", "Feed A", "Feed B"],
+  ["Origin", "Edge cache", "Player"],
+  ["Upload", "Encode", "360p", "1080p"],
+  ["Rider", "Geo index", "Match"],
+] as const;
 const companies = [
-  ["Google", "DSA-heavy · 2 system design rounds"],
-  ["Amazon", "Leadership principles · LLD + HLD"],
-  ["Flipkart", "Machine coding round · HLD"],
-  ["Atlassian", "Values round · code design"],
+  ["Google", "google", "google_2702602.png", "DSA-heavy · 2 system design rounds"],
+  ["Amazon", "amazon", "Amazon.png", "Leadership principles · LLD + HLD"],
+  ["Flipkart", "flipkart", "flipkart.png", "Machine coding round · HLD"],
+  ["Atlassian", "atlassian", "atlassian.png", "Values round · code design"],
 ];
 const recent = [
-  ["Idempotency keys, explained with a payment retry", "Backend · 11 min"],
-  ["Why your cache stampede happened at 9:00 sharp", "Caching · 9 min"],
-  ["Raft in 12 diagrams", "Distributed · 16 min"],
-  ["Outbox pattern vs. CDC", "Architecture · 13 min"],
+  ["Idempotency keys, explained with a payment retry", "Backend · 11 min", "/blog#idempotency-keys"],
+  ["Why your cache stampede happened at 9:00 sharp", "Caching · 9 min", "/blog#cache-stampede"],
+  ["Raft in 12 diagrams", "Distributed · 16 min", "/blog#raft"],
+  ["The transactional outbox, without the hand-waving", "Architecture · 8 min", "/blog/transactional-outbox"],
 ];
 const paths = [
-  ["12 modules · 22 h", "ALL LEVELS", "System Design: Beginner to Advanced", "From DNS and HTTP to multi-region active-active."],
+  ["6 modules · 6 weeks", "ALL LEVELS", "System Design: Beginner to Advanced", "From DNS and HTTP to multi-region active-active."],
   ["9 modules · 16 h", "INTERMEDIATE", "Master HLD", "Capacity estimation, APIs, data models and 15 case studies."],
   ["8 modules · 14 h", "INTERMEDIATE", "Master LLD", "SOLID, 12 design patterns and 8 machine-coding drills."],
   ["10 modules · 20 h", "ADVANCED", "Distributed Systems", "Clocks, consensus, replication and failure detection."],
@@ -49,18 +56,148 @@ const paths = [
   ["14 modules · 40 h", "ALL LEVELS", "DSA Interview Preparation", "20 patterns, 180 problems, timed mock rounds."],
 ];
 
-function SectionTitle({eyebrow,title,href,label}:{eyebrow:string;title:string;href?:string;label?:string}){return <div className="home-section-title"><div><span className="home-eyebrow">{eyebrow}</span><h2>{title}</h2></div>{href&&<Link href={href} className="home-link">{label||"All →"}</Link>}</div>}
+function SectionTitle({ eyebrow, title, href, label }: { eyebrow: string; title: string; href?: string; label?: string }) {
+  return <div className="home-section-title">
+    <div><span className={categoryStyles.eyebrow}>{eyebrow}</span><h2>{title}</h2></div>
+    {href && <Link href={href} className={categoryStyles.browse}>{label}<NavSymbol name="arrow"/></Link>}
+  </div>;
+}
+
+function FlowDiagram({ nodes }: { nodes: readonly [string, string, string, string?] }) {
+  const fork = Boolean(nodes[3]);
+  const points = [[48, 62], [167, 62], [286, fork ? 33 : 62], [286, 91]];
+  return <svg className={styles.flow} viewBox="0 0 334 124" role="img" aria-label={`${nodes[0]} to ${nodes[1]} to ${nodes.slice(2).join(" and ")}`}>
+    <g fill="none" stroke="#8288cd" strokeWidth="1.6">
+      <path d="M85 62h44m-5-4 5 4-5 4"/>
+      {fork
+        ? <path d="M205 62h16q6 0 6-6V39q0-6 6-6h15m-5-4 5 4-5 4M221 62q6 0 6 6v17q0 6 6 6h15m-5-4 5 4-5 4"/>
+        : <path d="M205 62h43m-5-4 5 4-5 4"/>}
+    </g>
+    {nodes.map((name, i) => <g key={name} transform={`translate(${points[i][0]} ${points[i][1]})`}>
+      <rect x="-37" y="-15" width="74" height="30" rx="7" fill={i === 1 ? "#2c244b" : "#131d35"} stroke={i === 1 ? "#a493ee" : "#557793"}/>
+      <text textAnchor="middle" y="4" fill={i === 1 ? "#e4d9ff" : "#b7dcf2"}>{name}</text>
+    </g>)}
+  </svg>;
+}
 
 export default function Home(){return <Shell><div className="home-page">
   <HomeHero/>
-  <section className="home-section"><div className="home-wrap"><SectionTitle eyebrow="Learning categories" title="Eight disciplines. One map." href="/academy" label="Browse all topics →"/><div className="category-grid">{categories.map(([title,copy,count,icon],i)=><Link href="/academy" className="category-card" key={title}><span className="category-icon">{icon}</span><b>{title}</b><p>{copy}</p><div><small>{count}</small><span>Explore →</span></div></Link>)}</div></div></section>
-  <section className="home-section home-how"><div className="home-wrap"><SectionTitle eyebrow="How Stratum works" title="Learn it. Build it. Master it."/><div className="how-grid"><div className="how-card"><span className="pillar violet-text">01 — LEARN</span><h3>Read with diagrams, not walls of text</h3><pre><span>// consistent-hashing.md</span>{'\n'}<b>hash</b>(<i>"user:4812"</i>) <em>→</em> 0x9F3A{'\n'}<em>ring lookup →</em> node-C</pre><ul><li>Technical articles</li><li>Visual explanations</li><li>Architecture diagrams</li></ul></div><div className="how-card"><span className="pillar teal-text">02 — BUILD</span><h3>Drag services onto a live canvas</h3><div className="mini-canvas"><span>API</span><i>→</i><b>Redis</b></div><ul><li>Interactive architecture editor</li><li>LLD playground</li><li>Hands-on engineering challenges</li></ul></div><div className="how-card"><span className="pillar">03 — MASTER</span><h3>Prove it under interview pressure</h3><div className="quiz-opt correct"><i>B</i>Write-through keeps cache and DB in sync</div><div className="quiz-opt"><i>C</i>Write-back is always safer</div><ul><li>Dynamic quizzes</li><li>Interview preparation</li><li>ORB AI explanations</li></ul></div></div></div></section>
-  <section className="home-section"><div className="home-wrap"><SectionTitle eyebrow="Featured system designs" title="How the products you use are built" href="/academy" label="All case studies →"/><div className="design-grid">{designs.map(([level,time,title,copy,...tags],i)=><Link href="/topics/load-balancing" className="design-card" key={title}><div className="design-top"><span className={`level level-${level.toLowerCase()}`}>{level}</span><span>{time}</span></div><div className={`design-visual design-visual-${i}`}><span>{String(i+1).padStart(2,"0")}</span><i/><i/><i/></div><b>{title}</b><p>{copy}</p><div className="design-tags">{tags.map(tag=><span key={tag}>{tag}</span>)}</div></Link>)}</div></div></section>
-  <section className="home-section home-orb"><div className="home-wrap orb-layout"><div className="orb-copy"><span className="home-eyebrow">ORB — your engineering mentor</span><h2>Ask about the diagram you're looking at.</h2><p>ORB knows which page, section and diagram you're on. Ask why a component exists, what breaks when it fails, or turn any section into a quiz.</p><div className="orb-chips"><span>Explain like I'm a beginner</span><span>Compare alternatives</span><span>Review my architecture</span><span>Generate a quiz</span></div><Link href="/academy" className="home-link">See ORB in action →</Link></div><div className="orb-window"><div className="orb-window-head"><div><i aria-hidden="true" /><b>ORB</b></div><span>▣　URL Shortener · Caching layer</span></div><div className="orb-chat"><div className="orb-user">Why do we need Redis in this architecture?</div><div className="orb-answer"><i aria-hidden="true" /><div>Redis acts as an <b>in-memory caching layer</b>. It reduces repeated database queries and improves response latency. Let's explore how it fits into this request flow.<div className="request-flow"><span>GET /aZ3k</span> → <b>Redis 0.8 ms</b> → miss → <span>Postgres 14 ms</span></div></div></div><div className="orb-input">Ask about this page… <span>↵</span></div></div></div></div></section>
-  <section id="playground" className="home-section"><div className="home-wrap"><SectionTitle eyebrow="Architecture playground" title="A real editor, not a picture of one." href="/playground" label="Start Building"/><div className="editor"><div className="editor-toolbar"><span>playground /　<b>Notification System</b>　<small>saved locally</small></span><div><button>Undo</button><button>Export</button><button className="run">▶ Run simulation</button></div></div><div className="editor-body"><aside><label>Components</label>{["Client","API Gateway","Load Balancer","Kafka topic","Worker pool","Redis","S3 bucket"].map(x=><span key={x}>◈　{x}</span>)}</aside><div className="editor-canvas"><div className="editor-card e1">Order Service</div><div className="editor-card e2">Notify API</div><div className="editor-card e3">Kafka: notify.v1</div><div className="editor-card e4">Push / Email / SMS</div><i className="editor-line el1"/><i className="editor-line el2"/><i className="editor-line el3"/></div></div><div className="editor-status"><span>● healthy</span><span>throughput 8.2k msg/s</span><span>p95 120 ms</span><span>consumer lag rising</span></div></div></div></section>
-  <section className="home-section home-discovery"><div className="home-wrap discovery-grid"><div id="algorithms"><SectionTitle eyebrow="" title="Popular algorithms" href="/algorithms"/><div className="discovery-list">{algorithms.map(([title,meta,diff])=><Link href="/algorithms" key={title}><span><b>{title}</b><small>{meta}</small></span><i className={`diff-${diff.toLowerCase()}`}>{diff}</i></Link>)}</div></div><div id="companies"><SectionTitle eyebrow="" title="Company interview prep" href="/companies"/><div className="discovery-list">{companies.map(([name,meta])=><Link href="/companies" key={name}><span><b>{name}</b><small>{meta}</small></span><i>→</i></Link>)}</div></div><div><SectionTitle eyebrow="" title="Recently published" href="/blog"/><div className="discovery-list recent-list">{recent.map(([title,meta])=><Link href="/blog" key={title}><span><b>{title}</b><small>{meta}</small></span></Link>)}</div></div></div></section>
-  <section className="home-section"><div className="home-wrap"><SectionTitle eyebrow="Learning paths" title="Follow a route, not a reading list." href="/learning-paths" label="All paths →"/><div className="path-home-grid">{paths.map(([meta,level,title,copy],i)=><Link href="/learning-paths/beginner-to-advanced" className="path-home-card" key={title}><div className="path-home-meta"><span>{meta}</span><i>{level}</i></div><b>{title}</b><p>{copy}</p>{i===0&&<div className="path-segments">{[1,2,3,4,5].map(x=><i key={x}/>)}</div>}</Link>)}</div></div></section>
-  <section className="home-section home-latest"><div className="home-wrap"><SectionTitle eyebrow="Latest articles" title="From the engineering journal" href="/blog" label="Read the blog →"/><div className="latest-grid"><Link href="/blog/transactional-outbox"><div className="latest-art outbox-art"><span>Writer</span><i>→</i><b>Outbox</b></div><span className="home-eyebrow">Architecture</span><h3>The transactional outbox, without the hand-waving</h3><p>How to publish events exactly when your database commits — and the edge cases that bite.</p><small>Dec 8, 2026 · 13 min read</small></Link><Link href="/blog"><pre className="latest-art sql-art"><b>SELECT</b> * <b>FROM</b> orders{'\n'}<b>WHERE</b> user_id = $1{'\n'}<b>ORDER BY</b> created_at <b>DESC</b>{'\n'}<b>LIMIT</b> 20;{'\n'}<span>-- Index Scan using idx_user_created</span></pre><span className="home-eyebrow">Databases</span><h3>Composite indexes: the column order actually matters</h3><p>Reading EXPLAIN output for the three queries every app runs.</p><small>Dec 2, 2026 · 10 min read</small></Link><Link href="/blog"><div className="latest-art raft-art"><span>Leader</span><i>→</i><b>F1</b><b>F2</b></div><span className="home-eyebrow">Distributed systems</span><h3>Raft in 12 diagrams</h3><p>Leader election, log replication and why terms exist.</p><small>Nov 26, 2026 · 16 min read</small></Link></div></div></section>
+  <section className={`home-section ${categoryStyles.section}`} aria-labelledby="categories-title">
+    <div className="home-wrap">
+      <div className="home-section-title">
+        <div>
+          <span className={categoryStyles.eyebrow}>Learning categories</span>
+          <h2 id="categories-title">Eight disciplines. One map.</h2>
+        </div>
+        <Link className={categoryStyles.browse} href="/academy">Browse all topics <NavSymbol name="arrow"/></Link>
+      </div>
+      <div className={categoryStyles.grid}>
+        {categories.map(([title, copy, count, icon, href]) => (
+          <Link key={title} href={href} className={categoryStyles.card}>
+            <span className={categoryStyles.icon}><NavSymbol name={icon}/></span>
+            <h3>{title}</h3>
+            <p>{copy}</p>
+            <div className={categoryStyles.meta}>
+              <small>{count}</small>
+              <span>Explore <NavSymbol name="arrow"/></span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  </section>
+  <section className="home-section"><div className="home-wrap">
+    <SectionTitle eyebrow="How Stratum works" title="Learn it. Build it. Master it."/>
+    <div className={styles.grid}>
+      <article className={styles.lesson}>
+        <span className={styles.label}>01 — Learn</span><h3>Read with diagrams, not walls of text</h3>
+        <div className={styles.example}><pre><small>{"// consistent-hashing.md"}</small>{'\nhash("user:4812") → 0x9F3A\nring lookup → node-C'}</pre></div>
+        <ul><li>Technical articles</li><li>Visual explanations</li><li>Architecture diagrams</li></ul>
+      </article>
+      <article className={styles.lesson}>
+        <span className={styles.label}>02 — Build</span><h3>Drag services onto a live canvas</h3>
+        <div className={styles.example}><FlowDiagram nodes={["Client", "API", "Redis"]}/></div>
+        <ul><li>Interactive architecture editor</li><li>LLD playground</li><li>Hands-on engineering challenges</li></ul>
+      </article>
+      <article className={styles.lesson}>
+        <span className={styles.label}>03 — Master</span><h3>Prove it under interview pressure</h3>
+        <div className={styles.example}><div className={styles.answer}><strong>✓ B</strong>Write-through keeps cache and DB in sync.</div><div className={styles.answer}><span>C</span>Write-back is always safer.</div></div>
+        <ul><li>Dynamic quizzes</li><li>Interview preparation</li><li>ORB AI explanations</li></ul>
+      </article>
+    </div>
+  </div></section>
+  <section className="home-section"><div className="home-wrap">
+    <SectionTitle eyebrow="Featured system designs" title="How the products you use are built" href="/academy" label="Browse the academy"/>
+    <div className={styles.grid}>{designs.map(([level, time, title, copy, ...tags], i) => (
+      <article className={styles.card} key={title} id={title.toLowerCase().replaceAll(" ", "-")}>
+        <div className={styles.meta}><span className={styles.badge} data-level={level}>{level}</span><small>{time}</small></div>
+        <div className={styles.diagram}><FlowDiagram nodes={designFlows[i]}/></div>
+        <h3>{title}</h3><p>{copy}</p>
+        <div className={styles.tags}>{tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+        <Link className={styles.cardLink} href={i === 0 ? "/playground" : "/academy#architecture-guides"}>{i === 0 ? "Build in the playground" : "Browse architecture guides"} <NavSymbol name="arrow"/></Link>
+      </article>
+    ))}</div>
+  </div></section>
+  <section className="home-section"><div className={`home-wrap ${styles.orbLayout}`}>
+    <div className={styles.orbCopy}>
+      <SectionTitle eyebrow="ORB — your engineering mentor" title="Ask about the diagram you're looking at."/>
+      <p>Ask why a component exists, what breaks when it fails, or turn a section into a quiz.</p>
+      <HomeChatbot showInlineTrigger/>
+    </div>
+    <figure className={styles.conversation}>
+      <figcaption><span className={styles.orbIcon}/>ORB <small>URL Shortener · Caching layer</small></figcaption>
+      <blockquote>Why do we need Redis in this architecture?</blockquote>
+      <div className={styles.reply}><span className={styles.orbIcon}/><p>Redis caches the destination for frequently used short links. On a cache miss, the redirect service looks it up in Postgres.</p></div>
+      <div className={styles.diagram}><FlowDiagram nodes={["Redirect", "Redis", "Postgres"]}/></div>
+    </figure>
+  </div></section>
+  <section id="playground" className="home-section"><div className="home-wrap">
+    <SectionTitle eyebrow="Architecture playground" title="Design a system on the canvas." href="/playground" label="Open the playground"/>
+    <figure className={styles.editor}>
+      <figcaption><span><NavSymbol name="canvas"/>Notification system</span><small>Canvas preview</small></figcaption>
+      <div className={styles.editorBody}>
+        <div className={styles.palette}><span className={styles.label}>Components</span>{["API Gateway","Kafka topic","Worker pool","Redis"].map((name,i) => <span key={name}><NavSymbol name={i === 3 ? "database" : i === 1 ? "layers" : "server"}/>{name}</span>)}</div>
+        <div className={styles.canvas}><FlowDiagram nodes={["Notify API","Kafka","Push","Email"]}/></div>
+      </div>
+    </figure>
+  </div></section>
+  <section className="home-section" aria-label="Explore engineering resources"><div className="home-wrap">
+    <div className={styles.grid}>
+      <div id="algorithms" className={styles.directory}>
+        <h2>Popular algorithms</h2>
+        <ul>{algorithmDemos.map(item => <li key={item.id}><Link href={`/algorithms#demo-${item.id}`}><span><b>{item.title}</b><small>{item.category} · {item.complexity}</small></span><em className={styles.badge} data-level={item.difficulty}>{item.difficulty}</em></Link></li>)}</ul>
+        <Link className={styles.textLink} href="/algorithms">All algorithms <NavSymbol name="arrow"/></Link>
+      </div>
+      <div id="companies" className={styles.directory}>
+        <h2>Company interview prep</h2>
+        <ul>{companies.map(([name,id,file,meta]) => <li key={id}><Link href={`/companies#company-${id}`}><span className={styles.companyLogo}><Image src={`/logo/${file}`} alt="" width={24} height={24}/></span><span><b>{name}</b><small>{meta}</small></span></Link></li>)}</ul>
+        <Link className={styles.textLink} href="/companies">All companies <NavSymbol name="arrow"/></Link>
+      </div>
+      <div className={styles.directory}>
+        <h2>Recently published</h2>
+        <ul>{recent.map(([title,meta,href]) => <li key={title}><Link href={href}><span><b>{title}</b><small>{meta}</small></span></Link></li>)}</ul>
+        <Link className={styles.textLink} href="/blog">Browse the journal <NavSymbol name="arrow"/></Link>
+      </div>
+    </div>
+  </div></section>
+  <section className="home-section"><div className="home-wrap">
+    <SectionTitle eyebrow="Learning paths" title="Follow a route, not a reading list." href="/learning-paths" label="Browse learning paths"/>
+    <div className={styles.grid}>{paths.map(([meta,level,title,copy], i) => (
+      <article className={styles.card} key={title}>
+        <h3>{title}</h3>
+        <p>{copy}</p>
+        <div className={styles.pathMeta}><small>{meta}</small><span className={styles.badge} data-level={level}>{level}</span></div>
+        <Link href={i === 0 ? "/learning-paths/beginner-to-advanced" : "/learning-paths"} className={styles.cardLink}>{i === 0 ? "Open learning path" : "Browse learning paths"} <NavSymbol name="arrow"/></Link>
+      </article>
+    ))}</div>
+  </div></section>
+  <section className="home-section"><div className="home-wrap">
+    <SectionTitle eyebrow="Latest articles" title="From the engineering journal" href="/blog" label="Browse the journal"/>
+    <div className={styles.grid}>
+      <article className={styles.card}><div className={styles.diagram}><FlowDiagram nodes={["Writer","Outbox","Relay"]}/></div><span className={styles.label}>Architecture</span><h3>The transactional outbox, without the hand-waving</h3><p>How to publish events exactly when your database commits — and the edge cases that bite.</p><small>Oct 14, 2025 · 8 min read</small><Link className={styles.cardLink} href="/blog/transactional-outbox">Read article <NavSymbol name="arrow"/></Link></article>
+      <article className={styles.card}><div className={styles.diagram}><pre><b>SELECT</b> * <b>FROM</b> orders{"\n"}<b>WHERE</b> user_id = $1{"\n"}<b>ORDER BY</b> created_at <b>DESC</b></pre></div><span className={styles.label}>Databases</span><h3>Composite indexes: the column order actually matters</h3><p>Reading EXPLAIN output for the three queries every app runs.</p><small>Dec 2, 2026 · 10 min read</small><Link className={styles.cardLink} href="/blog#composite-indexes">View in journal <NavSymbol name="arrow"/></Link></article>
+      <article className={styles.card}><div className={styles.diagram}><FlowDiagram nodes={["Client","Leader","Replica A","Replica B"]}/></div><span className={styles.label}>Distributed systems</span><h3>Raft in 12 diagrams</h3><p>Leader election, log replication and why terms exist.</p><small>Nov 26, 2026 · 16 min read</small><Link className={styles.cardLink} href="/blog#raft">View in journal <NavSymbol name="arrow"/></Link></article>
+    </div>
+  </div></section>
   <ReelsShowcase variant="home"/>
-<HomeChatbot/>
 </div></Shell>}

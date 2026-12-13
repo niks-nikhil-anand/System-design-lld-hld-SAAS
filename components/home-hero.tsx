@@ -29,7 +29,8 @@ const features = [
 ] as const;
 
 const layers = ["Distributed Systems", "Database Engineering", "Application Architecture", "System Design"];
-const face = "M131 155 Q120 149 131 143 L277 67 Q289 61 301 67 L449 141 Q460 147 449 153 L303 231 Q291 237 278 231 Z";
+// Draw the rounded diamond in its own plane, then tilt the whole plane into view.
+const face = "M-159 11 Q-170 0 -159 -11 L-12 -157 Q0 -169 12 -157 L159 -11 Q170 0 159 11 L12 157 Q0 169 -12 157 Z";
 
 function ArchitectureStack() {
   return <figure className={styles.scene} aria-label="Four engineering layers, from distributed systems to system design">
@@ -40,24 +41,41 @@ function ArchitectureStack() {
         </linearGradient>
         <linearGradient id="rim"><stop stopColor="#dcb5ff"/><stop offset=".47" stopColor="#766aff"/><stop offset="1" stopColor="#94edff"/></linearGradient>
         <radialGradient id="pool"><stop stopColor="#9a9dff" stopOpacity=".82"/><stop offset=".24" stopColor="#5763ff" stopOpacity=".44"/><stop offset="1" stopColor="#4440dc" stopOpacity="0"/></radialGradient>
+        <path id="hero-plate-face" d={face}/>
+        <g id="hero-orbit" fill="none">
+          <ellipse cx="291" cy="213" rx="255" ry="72" stroke="#7176ed" strokeOpacity=".48" strokeWidth=".85"/>
+          <g className={styles.orbitLight} strokeLinecap="round">
+            <ellipse cx="291" cy="213" rx="255" ry="72" pathLength="100" stroke="#88abff" strokeWidth="2" strokeDasharray="7 93"/>
+            <ellipse cx="291" cy="213" rx="255" ry="72" pathLength="100" stroke="#c4f5ff" strokeWidth="3" strokeDasharray=".12 99.88"/>
+          </g>
+        </g>
+        <clipPath id="hero-far-orbit"><rect width="580" height="213"/></clipPath>
+        <clipPath id="hero-near-orbit"><rect x="0" y="213" width="580" height="100"/></clipPath>
       </defs>
       <ellipse cx="292" cy="347" rx="157" ry="38" fill="url(#pool)"/>
       <g fill="none" stroke="#7176ed" strokeWidth=".85" opacity=".48">
         <ellipse cx="292" cy="347" rx="78" ry="17"/><ellipse cx="292" cy="347" rx="116" ry="26"/>
-        <ellipse cx="291" cy="213" rx="255" ry="72" transform="rotate(-9 291 213)"/>
       </g>
-      <g className={styles.plates}>
-        {layers.map((layer, i) => <g key={layer} transform={`translate(0 ${(3-i)*30})`}>
+      <g transform="rotate(-9 291 213)"><use href="#hero-orbit" clipPath="url(#hero-far-orbit)"/></g>
+      <g>
+        {layers.map((layer, i) => <g key={layer} transform={`translate(290 ${149 + (3 - i) * 30}) scale(1 .52)`}>
           <title>{layer}</title>
-          <path d={face} transform="translate(0 9)" fill="#212978" stroke="url(#rim)" strokeWidth="1.6"/>
-          <path d={face} fill="url(#plate)" fillOpacity={i === 3 ? 1 : .86} stroke="url(#rim)" strokeWidth="2"/>
-          <path d={face} transform="translate(29 15) scale(.9)" stroke="#ccd0ff" strokeOpacity=".33" fill="none"/>
+          <g transform="translate(0 17)">
+            <g className={styles.plateTurn}>
+              <use href="#hero-plate-face" fill="#212978" stroke="url(#rim)" strokeWidth="2.6"/>
+            </g>
+          </g>
+          <g className={styles.plateTurn}>
+            <use href="#hero-plate-face" fill="url(#plate)" fillOpacity={i === 3 ? 1 : .86} stroke="url(#rim)" strokeWidth="3"/>
+            <use href="#hero-plate-face" transform="scale(.9)" stroke="#ccd0ff" strokeOpacity=".33" fill="none"/>
+          </g>
         </g>)}
         <g transform="translate(289 146) rotate(-6)" fill="white" textAnchor="middle">
           <text fontSize="35" fontFamily="monospace" fontWeight="700">&lt;/&gt;</text>
           <text y="18" fontSize="12" letterSpacing="1.4">SYSTEM DESIGN</text>
         </g>
       </g>
+      <g transform="rotate(-9 291 213)"><use href="#hero-orbit" clipPath="url(#hero-near-orbit)"/></g>
     </svg>
     {cards.map(([icon, label]) => <span key={label} className={styles.card}><Icon name={icon}/><span>{label}</span></span>)}
   </figure>;

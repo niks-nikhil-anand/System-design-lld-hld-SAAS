@@ -176,7 +176,7 @@ async function consumeEventStream(
   }
 }
 
-export function HomeChatbot() {
+export function HomeChatbot({ showInlineTrigger = false }: { showInlineTrigger?: boolean }) {
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -199,6 +199,7 @@ export function HomeChatbot() {
   const controllerRef = useRef<AbortController | null>(null);
   const cancelRequested = useRef(false);
   const panelRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
@@ -269,10 +270,11 @@ export function HomeChatbot() {
     stopGeneration();
     setOpen(false);
     setMinimized(false);
-    window.requestAnimationFrame(() => launcherRef.current?.focus());
+    window.requestAnimationFrame(() => (openerRef.current ?? launcherRef.current)?.focus({ preventScroll: true }));
   }
 
   function toggleChat() {
+    openerRef.current = launcherRef.current;
     if (open && !minimized) closeChat();
     else { setOpen(true); setMinimized(false); }
   }
@@ -802,6 +804,10 @@ export function HomeChatbot() {
   const showSuggestions = messages.length === 1 || (lastMessage?.role === "assistant" && !lastMessage.retry && lastMessage.status !== "thinking" && lastMessage.status !== "streaming" && !loading);
 
   return <>
+    {showInlineTrigger && <button className="orb-showcase-trigger" type="button" aria-controls="orb-chat-panel" aria-expanded={open && !minimized}
+      onClick={event => { openerRef.current = event.currentTarget; setOpen(true); setMinimized(false); }}>
+      See ORB in action <span aria-hidden="true">→</span>
+    </button>}
     <button ref={launcherRef} className={`orb-chat-launcher${open && !minimized ? " is-open" : ""}`} type="button" aria-label={open && !minimized ? "Close ORB chat" : "Open ORB chat"} aria-expanded={open && !minimized} aria-controls="orb-chat-panel" onClick={toggleChat}>
       {open && !minimized ? <span className="orb-launcher-close" aria-hidden="true">×</span> : <><i aria-hidden="true" /><span>Ask ORB</span><kbd>⌘J</kbd><b className="orb-launcher-pulse" aria-hidden="true"/></>}
     </button>

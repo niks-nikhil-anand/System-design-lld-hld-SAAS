@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const categories = [
-  ["All topics", "148"], ["Fundamentals", "18"], ["Scalability", "21"], ["Caching", "12"],
-  ["Databases & Storage", "26"], ["Messaging & Streams", "14"], ["Reliability", "17"],
-  ["Distributed Consensus", "11"], ["Architecture Styles", "13"], ["Case Studies", "16"],
-];
+import { NavSymbol } from "./nav-symbol";
+import styles from "./academy-intro.module.css";
+import catalog from "./academy-catalog.module.css";
+import { HomeChatbot } from "./home-chatbot";
+
 const featured = [
   {level:"BEGINNER", title:"Load Balancing", copy:"L4 vs L7, algorithms, health checks and how to avoid making the balancer your new single point of failure.", meta:"22 min · 6 diagrams · quiz", type:"lb"},
   {level:"INTERMEDIATE", title:"Consistent Hashing", copy:"Why modulo hashing reshuffles everything, how rings and virtual nodes fix it, and where DynamoDB and Cassandra use it.", meta:"19 min · 5 diagrams · quiz", type:"hash"},
@@ -38,28 +38,184 @@ const groups = [
     ["Distributed Transactions","2PC, sagas, TCC.","Distributed Consensus"],
   ]},
 ];
+const curriculum = groups.map(group => ({
+  ...group,
+  entries: group.entries.map(([title, copy, category], index) => ({ title, copy, category, number: index + 1 })),
+}));
+const topics = curriculum.flatMap(group => group.entries);
+const categories = ["All topics", ...new Set(topics.map(topic => topic.category))].map(name => ({
+  name,
+  count: name === "All topics" ? topics.length : topics.filter(topic => topic.category === name).length,
+}));
 const popular = [
-  ["Design a URL Shortener","HLD · 18 min","EASY"],
-  ["Design a Chat System (WhatsApp)","HLD · 34 min","HARD"],
-  ["Design a News Feed (Instagram)","HLD · 27 min","MED"],
-  ["Design a Ride-Hailing Service (Uber)","HLD · 33 min","HARD"],
+  ["Design a URL Shortener", "Build in the playground", "Easy", "/playground"],
+  ["Design a Chat System (WhatsApp)", "Architecture overview", "Hard", "/#whatsapp-architecture"],
+  ["Design a News Feed (Instagram)", "Architecture overview", "Medium", "/#instagram-architecture"],
+  ["Design a Ride-Hailing Service (Uber)", "Architecture overview", "Hard", "/#uber-architecture"],
+];
+const learningPaths = [
+  ["System Design: Beginner to Advanced", "From the first request to a complete system design.", "6 modules · 6 weeks", "Open learning path", "/learning-paths/beginner-to-advanced"],
+  ["Distributed Systems Foundations", "Reason about consistency, coordination, and failure.", "6 modules · 4 weeks", "Browse learning paths", "/learning-paths"],
 ];
 
-function BalancerGraphic(){return <div className="academy-graphic balancer-graphic"><div className="balance-hub">Load Balancer</div><i className="balance-stem"/><i className="balance-branch"/><i className="balance-leg leg-a"/><i className="balance-leg leg-b"/><i className="balance-leg leg-c"/><span className="balance-server server-a">S1</span><span className="balance-server server-b">S2</span><span className="balance-server server-c">S3</span></div>}
-function HashGraphic(){return <div className="academy-graphic hash-graphic"><div className="hash-ring"><span>A</span><span className="selected">B</span><span>C</span><span>D</span></div></div>}
+function BalancerGraphic() {
+  return <svg viewBox="0 0 320 148" role="img" aria-label="A load balancer routes requests to three servers">
+    <g fill="none" stroke="#7c88c3" strokeWidth="1.5">
+      <path d="M160 42v30M63 104V78q0-6 6-6h182q6 0 6 6v26M160 72v32"/>
+      <path d="m59 98 4 6 4-6m89 0 4 6 4-6m89 0 4 6 4-6"/>
+    </g>
+    <rect x="102" y="14" width="116" height="32" rx="8" fill="#302548" stroke="#a38ae2"/>
+    <text x="160" y="35" textAnchor="middle">Load balancer</text>
+    {[63,160,257].map((x, i) => <g key={x}>
+      <rect x={x-24} y="106" width="48" height="28" rx="7" fill="#142537" stroke="#6594af"/>
+      <text x={x} y="124" textAnchor="middle">S{i+1}</text>
+    </g>)}
+  </svg>;
+}
+
+function HashGraphic() {
+  return <svg viewBox="0 0 320 148" role="img" aria-label="A key maps clockwise to node B on a four-node hash ring">
+    <circle cx="159" cy="74" r="52" fill="none" stroke="#616387" strokeWidth="1.5" strokeDasharray="4 4"/>
+    <path d="M192 34a52 52 0 0 1 19 36m-5-5 5 6 4-7" fill="none" stroke="#82d6ee" strokeWidth="2"/>
+    <circle cx="192" cy="34" r="4" fill="#a4eaff"/><text x="206" y="34">key</text>
+    {[[159,22],[211,74],[159,126],[107,74]].map(([x,y], i) => <g key={i}>
+      <rect x={x-16} y={y-12} width="32" height="24" rx="7" fill={i === 1 ? "#263a4c" : "#26223b"} stroke={i === 1 ? "#83d9ef" : "#8d7cba"}/>
+      <text x={x} y={y+4} textAnchor="middle">{"ABCD"[i]}</text>
+    </g>)}
+  </svg>;
+}
 
 export default function AcademyExplorer(){
   const [query,setQuery]=useState("");
   const [level,setLevel]=useState("All");
   const [category,setCategory]=useState("All topics");
-  const normalized=query.trim().toLowerCase();
-  const visibleFeatured=featured.filter(item=>(level==="All"||item.level.toLowerCase()===level.toLowerCase())&&(!normalized||`${item.title} ${item.copy}`.toLowerCase().includes(normalized)));
-  const visibleGroups=useMemo(()=>groups.map(group=>({...group,entries:group.entries.filter(([title,copy,cat])=>(category==="All topics"||category===cat)&&(!normalized||`${title} ${copy}`.toLowerCase().includes(normalized)))})).filter(group=>group.entries.length),[category,normalized]);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      const target = event.target;
+      if (event.key !== "/" || event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [role=textbox], [role=dialog], dialog"))) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+    }
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, []);
+  const normalized = query.trim().toLowerCase().replace(/\bcap theorem\b/g, "cap");
+  const visibleFeatured = featured.filter(item =>
+    (level === "All" || item.level === level.toUpperCase()) &&
+    `${item.title} ${item.copy}`.toLowerCase().includes(normalized)
+  );
+  const visibleGroups = curriculum.map(group => ({
+    ...group,
+    entries: group.entries.filter(({ title, copy, category: topicCategory }) =>
+      (category === "All topics" || category === topicCategory) &&
+      `${title} ${copy}`.toLowerCase().includes(normalized)
+    ),
+  })).filter(group => group.entries.length > 0);
   return <div className="academy-page">
-    <section className="academy-hero"><div className="academy-wrap academy-hero-inner"><div className="academy-intro-copy"><div className="academy-crumbs"><Link href="/">Home</Link><span>/</span><span>System Design</span></div><h1>System Design Academy</h1><p>148 topics on how large systems stay fast, available and correct — each with diagrams, trade-off tables, interview questions and a matching playground challenge.</p></div><div className="academy-search-area"><label className="academy-search"><span aria-hidden="true">⌕</span><input aria-label="Search system design topics" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search topics — try “sharding” or “idempotency”"/><kbd>/</kbd></label><div className="academy-popular"><span>Popular:</span>{["CAP theorem","Rate limiting","Consistent hashing"].map(term=><button key={term} onClick={()=>setQuery(term)}>{term}</button>)}</div></div></div></section>
-    <section className="academy-start"><div className="academy-wrap"><div className="academy-start-head"><h2>Start here</h2><div className="academy-segment" role="group" aria-label="Filter by experience level">{["All","Beginner","Intermediate","Advanced"].map(item=><button className={level===item?"active":""} onClick={()=>setLevel(item)} key={item}>{item}</button>)}</div></div><div className="academy-feature-grid">{visibleFeatured.map((item,index)=><Link href="/topics/load-balancing" className="academy-feature-card" key={item.title}>{index===0?<BalancerGraphic/>:<HashGraphic/>}<div className="academy-feature-copy"><span className={`academy-badge ${item.level.toLowerCase()}`}>{item.level}</span><h3>{item.title}</h3><p>{item.copy}</p><span className="academy-feature-meta">{item.meta}</span></div></Link>)}{visibleFeatured.length===0&&<p className="academy-empty">No featured topics match this search.</p>}</div></div></section>
-    <section className="academy-catalog"><div className="academy-wrap academy-docs"><aside className="academy-sidebar"><div className="academy-sidebar-title">Categories</div>{categories.map(([name,count])=><button className={category===name?"selected":""} key={name} onClick={()=>setCategory(name)}><span>{name}</span><small>{count}</small></button>)}</aside><div className="academy-curriculum">{visibleGroups.length?visibleGroups.map(group=><section className="academy-topic-group" key={group.name}><div className="academy-group-heading"><div><span className={`academy-badge ${group.level.toLowerCase()}`}>{group.level}</span><h2>{group.name}</h2></div>{group.name==="Foundations"&&<span>Read in order</span>}</div><div className="academy-topic-cards">{group.entries.map(([title,copy],index)=><Link href="/topics/load-balancing" className={`academy-topic-card ${title==="Load Balancing"?"featured-topic":""}`} key={title}><span className="academy-topic-num">{String(index+1).padStart(2,"0")}</span><b>{title}</b><small>{copy}</small></Link>)}</div></section>):<p className="academy-empty">No topics match your filters. Try another category or search.</p>}</div></div></section>
-    <section className="academy-related"><div className="academy-wrap academy-related-grid"><div><h2>Popular architecture guides</h2>{popular.map(([title,meta,diff])=><Link href="/topics/load-balancing" className="academy-popular-card" key={title}><span><b>{title}</b><small>{meta}</small></span><i className={diff.toLowerCase()}>{diff}</i></Link>)}</div><div><h2>Related learning paths</h2><Link href="/learning-paths/beginner-to-advanced" className="academy-path-card"><span>12 modules · 22 h</span><b>System Design: Beginner to Advanced</b><i className="academy-progress"><i/></i><small>3 of 12 modules opened on this device</small></Link><Link href="/learning-paths/beginner-to-advanced" className="academy-path-card"><span>10 modules · 20 h</span><b>Distributed Systems</b><small>Clocks, consensus, replication and failure detection.</small></Link></div></div></section>
-    <Link href="/academy" className="academy-orb-fab"><i aria-hidden="true" />Ask ORB<kbd>⌘J</kbd></Link>
-  </div>
+    <section className={styles.hero} aria-labelledby="academy-title">
+      <div className={`academy-wrap ${styles.heroInner}`}>
+        <div>
+          <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">System Design</span></nav>
+          <h1 id="academy-title">System Design <em>Academy</em></h1>
+          <p>Explore how large systems stay fast, available, and correct, with diagrams, trade-offs, interview questions, and hands-on challenges.</p>
+        </div>
+        <div className={styles.searchArea}>
+          <label className={styles.searchLabel} htmlFor="academy-search">Search the academy</label>
+          <div className={styles.searchBox}>
+            <NavSymbol name="search"/>
+            <input id="academy-search" type="search" ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics, e.g. sharding" aria-keyshortcuts="/"/>
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+          <div className={styles.popular}><span>Popular</span>{["CAP theorem","Rate limiting","Consistent hashing"].map(term =>
+            <button key={term} type="button" onClick={() => { setQuery(term); setCategory("All topics"); }}>{term}</button>
+          )}</div>
+        </div>
+      </div>
+    </section>
+    <section className={styles.start} aria-labelledby="academy-start-title">
+      <div className="academy-wrap">
+        <div className={styles.heading}>
+          <h2 id="academy-start-title">Start here</h2>
+          <div className={styles.filters} role="group" aria-label="Featured lesson level">
+            {["All","Beginner","Intermediate","Advanced"].map(item =>
+              <button key={item} type="button" aria-pressed={level === item} onClick={() => setLevel(item)}>{item}</button>
+            )}
+          </div>
+        </div>
+        <div className={styles.grid}>
+          {visibleFeatured.map(item => <article className={styles.card} key={item.type}>
+            <div className={styles.art}>{item.type === "lb" ? <BalancerGraphic/> : <HashGraphic/>}</div>
+            <div className={styles.content}>
+              <span className={styles.badge} data-level={item.level}>{item.level}</span>
+              <h3>{item.title}</h3><p>{item.copy}</p>
+              <div className={styles.meta}><small>{item.meta}</small>
+                {item.type === "lb" ? <Link href="/topics/load-balancing">Open lesson <NavSymbol name="arrow"/></Link> :
+                  <Link href="#consistent-hashing" onClick={() => { setCategory("All topics"); setQuery(item.title); }}>Find in catalog <NavSymbol name="arrow"/></Link>}
+              </div>
+            </div>
+          </article>)}
+          {visibleFeatured.length === 0 && <div className={styles.empty}>
+            <p>No featured lessons match these filters.</p>
+            {visibleGroups.length > 0 && <a href="#academy-curriculum">View catalog results <NavSymbol name="arrow"/></a>}
+            <button type="button" onClick={() => { setLevel("All"); setQuery(""); }}>Reset featured filters</button>
+          </div>}
+        </div>
+      </div>
+    </section>
+    <section className={catalog.section} aria-labelledby="catalog-title">
+      <div className="academy-wrap">
+        <h2 id="catalog-title" className={catalog.title}>Topic catalog</h2>
+        <div className={catalog.layout}>
+          <aside className={catalog.categories} aria-label="Topic categories">
+            <h3>Categories</h3>
+            {categories.map(({name,count}) => <button type="button" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>
+              <span>{name}</span><small>{count}</small>
+            </button>)}
+            <a href="#architecture-guides">Architecture guides <NavSymbol name="arrow"/></a>
+          </aside>
+          <div className={catalog.mobileFilter}>
+            <label htmlFor="academy-category">Category</label>
+            <select id="academy-category" value={category} onChange={event => setCategory(event.target.value)}>
+              {categories.map(({name,count}) => <option key={name} value={name}>{name} ({count})</option>)}
+            </select>
+          </div>
+          <div className={catalog.curriculum} id="academy-curriculum" tabIndex={-1}>
+            {visibleGroups.map(group => <section key={group.name} aria-label={group.name}>
+              <header className={catalog.groupHead}><h3>{group.name}</h3><span className={catalog.badge} data-level={group.level}>{group.level}</span></header>
+              <div className={catalog.topics}>{group.entries.map(topic => (
+                <article className={catalog.topic} key={topic.title} id={topic.title === "Consistent Hashing" ? "consistent-hashing" : undefined} tabIndex={topic.title === "Consistent Hashing" ? -1 : undefined}>
+                  <span className={catalog.number}>{String(topic.number).padStart(2,"0")}</span>
+                  <h4>{topic.title}</h4><p>{topic.copy}</p>
+                  {topic.title === "Load Balancing" && <Link className={catalog.link} href="/topics/load-balancing">Open lesson <NavSymbol name="arrow"/></Link>}
+                </article>
+              ))}</div>
+            </section>)}
+            {!visibleGroups.length && <div className={styles.empty}><p>No topics match your filters.</p>
+              <button type="button" onClick={() => { setQuery(""); setCategory("All topics"); }}>Reset catalog filters</button>
+            </div>}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="architecture-guides" className={catalog.section} aria-label="Related Academy resources">
+      <div className={`academy-wrap ${catalog.resources}`}>
+        <div><h2 className={catalog.title}>Popular architecture guides</h2>
+          <ul className={catalog.guides}>{popular.map(([title,action,level,href]) => <li key={title}>
+            <Link href={href}><span><strong>{title}</strong><small>{action}</small></span>
+              <span className={catalog.badge} data-level={level}>{level}</span><NavSymbol name="arrow"/>
+            </Link>
+          </li>)}</ul>
+        </div>
+        <div><h2 className={catalog.title}>Related learning paths</h2>
+          <div className={catalog.paths}>{learningPaths.map(([title,copy,meta,action,href]) => <article key={title} className={catalog.path}>
+            <h3>{title}</h3><p>{copy}</p>
+            <div><small>{meta}</small><Link className={catalog.link} href={href}>{action} <NavSymbol name="arrow"/></Link></div>
+          </article>)}</div>
+        </div>
+      </div>
+    </section>
+    <HomeChatbot/>
+  </div>;
 }
