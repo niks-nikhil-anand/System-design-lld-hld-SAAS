@@ -1,3 +1,4 @@
+import { site } from "@/data/site";
 import Image from "next/image";
 import { algorithmDemos } from "@/data/algorithms";
 import styles from "./home-sections.module.css";
@@ -107,7 +108,7 @@ export default function Home(){return <Shell><div className="home-page">
     </div>
   </section>
   <section className="home-section"><div className="home-wrap">
-    <SectionTitle eyebrow="How Stratum works" title="Learn it. Build it. Master it."/>
+    <SectionTitle eyebrow={`How ${site.name} works`} title="Learn it. Build it. Master it."/>
     <div className={styles.grid}>
       <article className={styles.lesson}>
         <span className={styles.label}>01 — Learn</span><h3>Read with diagrams, not walls of text</h3>
@@ -142,7 +143,7 @@ export default function Home(){return <Shell><div className="home-page">
     <div className={styles.orbCopy}>
       <SectionTitle eyebrow="ORB — your engineering mentor" title="Ask about the diagram you're looking at."/>
       <p>Ask why a component exists, what breaks when it fails, or turn a section into a quiz.</p>
-      <HomeChatbot showInlineTrigger/>
+      <HomeChatbot homepage/>
     </div>
     <figure className={styles.conversation}>
       <figcaption><span className={styles.orbIcon}/>ORB <small>URL Shortener · Caching layer</small></figcaption>
