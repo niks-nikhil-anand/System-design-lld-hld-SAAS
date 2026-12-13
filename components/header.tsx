@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Image from "next/image";
+import { PageTopLink } from "./page-top-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { activeSection, homeAnnouncement, learningPath, navigation } from "@/data/navigation";
+import { site } from "@/data/site";
 import { NavSearch } from "./nav-search";
 import { NavSymbol, StratumMark } from "./nav-symbol";
 import styles from "./header.module.css";
@@ -11,14 +13,17 @@ import styles from "./header.module.css";
 function Navigation({ path, close }: { path: string; close?: () => void }) {
   const active = activeSection(path);
   return <nav aria-label={close ? "Mobile navigation" : "Main navigation"} className={styles.nav}>
-    {navigation.map(({ href, label, icon }) => <Link key={href} href={href} onClick={close}
+    {navigation.map(({ href, label, icon }) => <PageTopLink key={href} href={href} onSelect={close}
       aria-current={active === href ? (path === href ? "page" : "location") : undefined}>
-      <NavSymbol name={icon}/>{label}
-    </Link>)}
+      {href === "/reels"
+        ? <Image src="/logo/icons8-instagram-reels-50.png" alt="" width={16} height={16} unoptimized/>
+        : <NavSymbol name={icon}/>}
+      {label}
+    </PageTopLink>)}
   </nav>;
 }
 function StartLearning({ close }: { close?: () => void }) {
-  return <Link href={learningPath} onClick={close} className={styles.cta}>Start Learning <NavSymbol name="arrow"/></Link>;
+  return <PageTopLink href={learningPath} onSelect={close} className={styles.cta}><span>Start Learning</span><NavSymbol name="arrow"/></PageTopLink>;
 }
 
 export function Header() {
@@ -43,9 +48,9 @@ export function Header() {
   }, [open]);
   const close = () => drawer.current?.close();
   return <>
-    <header className={styles.header} data-scrolled={scrolled} data-accent-cta={path === "/" || path === "/academy" || path === "/algorithms" || path === "/companies" || path === "/playground" || path === "/blog"}>
+    <header className={styles.header} data-scrolled={scrolled} data-accent-cta={path === "/" || path === "/academy" || path === "/algorithms" || path === "/companies" || path === "/playground" || path === "/blog" || path === "/blog/transactional-outbox" || path === "/reels" || path === "/topics/load-balancing" || path === learningPath || path.startsWith(learningPath + "/")}>
       <div className={styles.bar}>
-        <Link href="/" className={styles.brand} aria-label="Stratum home"><StratumMark/>Stratum</Link>
+        <PageTopLink href="/" className={styles.brand} aria-label={`${site.name} home`}><StratumMark/>{site.name}</PageTopLink>
         <div className={styles.desktop}><Navigation path={path}/></div>
         <div className={styles.actions}><NavSearch key={path}/><StartLearning/>
           <button className={styles.toggle} aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded={open} aria-controls="navigation-drawer"
@@ -60,8 +65,8 @@ export function Header() {
         <Navigation path={path} close={close}/><StartLearning close={close}/>
       </dialog>
     </header>
-    {path === "/" && homeAnnouncement.enabled && <Link href={homeAnnouncement.href} className={styles.announcement}>
+    {path === "/" && homeAnnouncement.enabled && <PageTopLink href={homeAnnouncement.href} className={styles.announcement}>
       <b>New</b><span>{homeAnnouncement.text}</span><NavSymbol name="arrow"/>
-    </Link>}
+    </PageTopLink>}
   </>;
 }
