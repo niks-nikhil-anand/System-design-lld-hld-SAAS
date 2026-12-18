@@ -1,0 +1,50 @@
+.guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  margin-top: 14px;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: var(--home-card-surface);
+}
+
+.mark {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--orb-art);
+  box-shadow: 0 0 20px #925ef057;
+}
+
+.copy { flex: 1 1 230px; }
+.guide .copy h2 { margin: 0 0 4px; font: 650 clamp(18px, 2.2vw, 23px)/1.25 var(--font); letter-spacing: -.035em; }
+.guide .copy p { margin: 0; color: var(--home-copy); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 13px;
+  min-height: 44px;
+  border: 1px solid var(--cta-border);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.actions svg { width: 17px; height: 17px; flex: none; }
+.chat { color: #f8f2ff; background: var(--home-primary); }
+.voice { color: var(--home-ink); background: var(--cta-secondary-fill); }
+.actions button:hover:not(:disabled) { filter: brightness(1.18); }
+.actions button:disabled { opacity: .6; cursor: default; }
+
+@media (max-width: 540px) {
+  .guide { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .mark { width: 38px; height: 38px; }
+  .actions { grid-column: 1 / -1; }
+  .actions button { flex: 1 1 135px; }
+}
