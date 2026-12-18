@@ -4,13 +4,12 @@ import { clientServerOrbLesson } from "@/data/orb-lessons";
 import InterviewQuestions from "../../interview-questions";
 import LessonContents from "../../lesson-contents";
 import LessonOrb, { LessonOrbProvider } from "../../lesson-orb";
-import LessonVideoCard from "../../lesson-video-card";
 import SuggestedTopics from "../../suggested-topics";
 import { TopicBreadcrumb } from "../../topic-breadcrumb";
 import TopicReels from "../../topic-reels";
 import styles from "../../lesson.module.css";
 import Article from "./article";
-import { reels, watchVideo } from "./media";
+import { reels } from "./media";
 import { questions } from "./questions";
 import RequestResponse from "./request-response";
 
@@ -40,7 +39,7 @@ export default function ClientServerLesson({ topic }: { topic: AcademyTopic }) {
           <p>Follow a reading-list app from browser to API to database. See what the browser sends, what the server decides, and how the response changes what the user sees.</p>
         </header>
         <RequestResponse />
-        <LessonOrb guideId="client-server-orb"
+        <LessonOrb guideId="client-server-orb" title="Ask ORB about the reading-list request"
           description="Walk through a reading-list request, compare a read and a write, or ask how the client handles a failed response." />
         <HomeChatbot />
       </div>
@@ -49,11 +48,7 @@ export default function ClientServerLesson({ topic }: { topic: AcademyTopic }) {
     <div className={`${styles.wrap} ${styles.readingLayout}`}>
       <LessonContents sections={sections} />
       <div>
-        <Article companion={<>
-          <LessonVideoCard video={watchVideo} />
-          <LessonOrb guideId="client-server-article-orb"
-            description="Walk through what the browser sends with a request and how the server checks who is signed in." />
-        </>} />
+        <Article />
         <TopicReels reels={reels} description="Short videos on request methods and response status codes." />
         <InterviewQuestions questions={questions} />
         <SuggestedTopics slugs={suggested} />

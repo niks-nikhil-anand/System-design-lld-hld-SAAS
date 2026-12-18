@@ -6,8 +6,8 @@ import { NavSymbol } from "@/components/nav-symbol";
 import { Shell } from "@/components/site";
 import { loadBalancingOrbLesson } from "@/data/orb-lessons";
 import InterviewQuestions from "../../interview-questions";
-import LessonOrb, { LessonOrbProvider } from "../../lesson-orb";
-import LessonVideoCard from "../../lesson-video-card";
+import { LessonOrbProvider } from "../../lesson-orb";
+import LessonArticleCards from "../../lesson-article-cards";
 import { ConfigExample } from "./config-example";
 import { watchVideo } from "./media";
 import { questions } from "./questions";
@@ -100,22 +100,26 @@ export default function LoadBalancingLesson() {
             </table>
           </div>
         </section>
-        <LessonVideoCard video={watchVideo} />
-        <section id="algorithms"><h2>Balancing algorithms</h2>
-          <h3 id="round-robin">Round robin and weighted round robin</h3>
-          <p>Requests go to servers in turn. A long report export and a health ping count equally. Weighted round robin gives a larger share of requests to servers with more capacity.</p>
-          <h3 id="least-connections">Least connections</h3>
-          <p>Send the next request to the server with the fewest open connections. This works well when connection durations vary, as with WebSockets or file uploads.</p>
-          <ConfigExample/>
-          <h3>Consistent hashing</h3>
-          <p>Hash a key, such as a user ID or session, onto a ring of servers so the same client keeps landing on the same backend. This is useful for local caches. <Link href="/academy#consistent-hashing">Find Consistent Hashing in the Academy.</Link></p>
-          <div className={styles.note}><strong>Interview tip</strong><p>When you draw a balancer, explain how it stays up. Consider two instances behind a floating IP or a managed service across availability zones.</p></div>
-        </section>
-        <section id="health"><h2>Health checks</h2>
-          <p>Active checks poll an endpoint like <code>/healthz</code> every few seconds. Passive checks watch real traffic for errors. Keep the health endpoint shallow. If it queries the database, one slow database can mark every server unhealthy at once.</p>
-          <div className={styles.warning}><strong>Cascading failure</strong><p>Removing servers shifts their load to the rest, which can then fail their checks too. Cap how many servers can be ejected at once.</p></div>
-        </section>
-        <LessonOrb guideId="load-balancing-article-orb" description="Trace a request through the balancing diagram, compare algorithms, or reason through a failing backend." />
+        <LessonArticleCards video={watchVideo} orb={{
+          guideId: "load-balancing-article-orb",
+          title: "Ask ORB about health checks",
+          description: "Explore when a failed check should take a backend out of rotation and how to avoid a cascading failure.",
+        }}>
+          <section id="algorithms"><h2>Balancing algorithms</h2>
+            <h3 id="round-robin">Round robin and weighted round robin</h3>
+            <p>Requests go to servers in turn. A long report export and a health ping count equally. Weighted round robin gives a larger share of requests to servers with more capacity.</p>
+            <h3 id="least-connections">Least connections</h3>
+            <p>Send the next request to the server with the fewest open connections. This works well when connection durations vary, as with WebSockets or file uploads.</p>
+            <ConfigExample/>
+            <h3>Consistent hashing</h3>
+            <p>Hash a key, such as a user ID or session, onto a ring of servers so the same client keeps landing on the same backend. This is useful for local caches. <Link href="/academy#consistent-hashing">Find Consistent Hashing in the Academy.</Link></p>
+            <div className={styles.note}><strong>Interview tip</strong><p>When you draw a balancer, explain how it stays up. Consider two instances behind a floating IP or a managed service across availability zones.</p></div>
+          </section>
+          <section id="health"><h2>Health checks</h2>
+            <p>Active checks poll an endpoint like <code>/healthz</code> every few seconds. Passive checks watch real traffic for errors. Keep the health endpoint shallow. If it queries the database, one slow database can mark every server unhealthy at once.</p>
+            <div className={styles.warning}><strong>Cascading failure</strong><p>Removing servers shifts their load to the rest, which can then fail their checks too. Cap how many servers can be ejected at once.</p></div>
+          </section>
+        </LessonArticleCards>
         <section id="tradeoffs"><h2>Advantages and disadvantages</h2>
           <div className={styles.pair}>
             <div><h3>Advantages</h3><ul><li>Horizontal scale without client changes</li><li>Zero-downtime deploys via draining</li><li>Central place for TLS and rate limits</li></ul></div>
@@ -129,7 +133,7 @@ export default function LoadBalancingLesson() {
           <li>Forgetting connection draining, so deploys drop in-flight requests.</li>
         </ol><a className={styles.textLink} href="#interview">Review interview questions ↓</a></section>
         <InterviewQuestions compact questions={questions} />
-        <section className={styles.prompts}><h2>Ask ORB about this lesson</h2>
+        <section className={styles.prompts}><h2>Ask ORB about load balancing</h2>
           <div><OrbPrompt prompt="Explain load balancing to me as a beginner.">Explain like I’m a beginner</OrbPrompt>
             <OrbPrompt prompt="Compare L4 and L7 load balancing. When should I choose each one?">Compare L4 and L7</OrbPrompt>
             <OrbPrompt prompt="Give me a system design interview question about load balancing.">Give me an interview question</OrbPrompt></div>

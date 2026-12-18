@@ -42,7 +42,16 @@
   display: grid; grid-template-columns: minmax(0,76ch) minmax(210px,280px); align-items: start;
   justify-content: space-between; gap: var(--home-grid-gap);
 }
-.article { min-width: 0; grid-column: 1; grid-row: 1; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--home-section-space); }
+.article {
+  --article-card-start-gap: 0px;
+  --article-card-section-gap: var(--home-section-space);
+  min-width: 0;
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--home-section-space);
+}
 .article section,.article h3,.page section[id="top"] { scroll-margin-top: 10px; }
 .article h2 { margin: 0 0 16px; font: 600 clamp(28px,3vw,42px)/1.12 var(--font); letter-spacing: -.044em; }
 .article h3,.contents h2 { margin: 24px 0 8px; font: 600 clamp(18px,1.65vw,23px)/1.25 var(--font); letter-spacing: -.025em; }

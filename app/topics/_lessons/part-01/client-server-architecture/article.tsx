@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import LessonArticleCards from "../../lesson-article-cards";
 import styles from "../../lesson.module.css";
+import { watchVideo } from "./media";
 
-export default function ClientServerArticle({ companion }: { companion: ReactNode }) {
+export default function ClientServerArticle() {
   return <article id="article" className={styles.article} aria-labelledby="article-title">
     <h2 id="article-title">How clients and servers work together</h2>
     <p>Imagine opening your reading list on a phone after adding an article on a laptop. The phone needs a way to ask for the same list, and the system needs a durable place to keep it. Client-server architecture assigns those jobs to programs that communicate over a network. The client asks for an operation, the server carries it out or explains why it could not, and the client decides what to show.</p>
@@ -25,58 +26,63 @@ export default function ClientServerArticle({ companion }: { companion: ReactNod
       <p className={styles.source}>Further reading <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/First_steps/Client-Server_overview">MDN client-server overview</a></p>
     </section>
 
-    <section id="request-response">
-      <h3>2. Follow one request and response</h3>
-      <h4>From a click to a database read</h4>
-      <ol>
-        <li><strong>The browser requests the list.</strong> When the user opens it, the frontend sends <code>GET /api/reading-list</code>. The application programming interface (API) is the contract that describes the supported requests and responses.</li>
-        <li><strong>The server matches the route.</strong> The method and path select the code that handles that operation. The server reads the session cookie, looks up the signed-in account, and checks that the account can use the endpoint.</li>
-        <li><strong>The application reads the database.</strong> It queries for entries belonging to that account. Limiting the number of entries returned keeps the first response manageable. Later requests can ask for more.</li>
-        <li><strong>The server sends the result.</strong> It returns a status code, headers, and a body when the response calls for one. For this fetch, the body contains JavaScript Object Notation (JSON), a text format for structured data.</li>
-        <li><strong>The browser handles the outcome.</strong> It checks the status and parses the successful response. It then displays the list, including an empty state when the request succeeded and there are zero entries.</li>
-      </ol>
+    <LessonArticleCards video={watchVideo} orb={{
+      guideId: "client-server-article-orb",
+      title: "Ask ORB about sessions and state",
+      description: "Follow a session cookie from sign-in to the next request, or compare browser state with data the server saves.",
+    }}>
+      <section id="request-response">
+        <h3>2. Follow one request and response</h3>
+        <h4>From a click to a database read</h4>
+        <ol>
+          <li><strong>The browser requests the list.</strong> When the user opens it, the frontend sends <code>GET /api/reading-list</code>. The application programming interface (API) is the contract that describes the supported requests and responses.</li>
+          <li><strong>The server matches the route.</strong> The method and path select the code that handles that operation. The server reads the session cookie, looks up the signed-in account, and checks that the account can use the endpoint.</li>
+          <li><strong>The application reads the database.</strong> It queries for entries belonging to that account. Limiting the number of entries returned keeps the first response manageable. Later requests can ask for more.</li>
+          <li><strong>The server sends the result.</strong> It returns a status code, headers, and a body when the response calls for one. For this fetch, the body contains JavaScript Object Notation (JSON), a text format for structured data.</li>
+          <li><strong>The browser handles the outcome.</strong> It checks the status and parses the successful response. It then displays the list, including an empty state when the request succeeded and there are zero entries.</li>
+        </ol>
 
-      <h4>Read the messages</h4>
-      <div className={styles.exchange}>
-        <div><h4>Browser request</h4><pre>{`GET /api/reading-list HTTP/1.1
+        <h4>Read the messages</h4>
+        <div className={styles.exchange}>
+          <div><h4>Browser request</h4><pre>{`GET /api/reading-list HTTP/1.1
 Host: example.com
 Accept: application/json
 Cookie: session=example-id`}</pre></div>
-        <div><h4>Server response</h4><pre>{`HTTP/1.1 200 OK
+          <div><h4>Server response</h4><pre>{`HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: no-store
 
 {"items":[{"id":42,"title":"IP routing"}]}`}</pre></div>
-      </div>
-      <p><code>GET</code> requests data, the path names the resource, and <code>Accept</code> expresses a preferred response format. In the response, <code>Content-Type</code> identifies the format actually sent. The private list uses a cache directive that prevents a compliant HTTP cache from storing the response. The example uses readable HTTP/1.1 notation. HTTP/2 and HTTP/3 keep the same method, status, and header concepts while encoding them differently.</p>
+        </div>
+        <p><code>GET</code> requests data, the path names the resource, and <code>Accept</code> expresses a preferred response format. In the response, <code>Content-Type</code> identifies the format actually sent. The private list uses a cache directive that prevents a compliant HTTP cache from storing the response. The example uses readable HTTP/1.1 notation. HTTP/2 and HTTP/3 keep the same method, status, and header concepts while encoding them differently.</p>
 
-      <h4>What a write changes</h4>
-      <p>Adding an article can send <code>POST /api/reading-list/items</code> with its title in the request body. The server checks the values and permissions, stores the entry, and can return <code>201 Created</code> with the saved item. The browser can then display the server’s item ID. If another tab or device loads the list later, it can get the saved entry from the backend.</p>
-      <p>The browser can use HTTP to load the app’s HTML, CSS, and JavaScript, then use a separate request to get the list. A backend can also include the initial list in the HTML. In both designs, a click may lead to several network requests, and a request can lead to several database or service calls.</p>
-      <p className={styles.source}>Further reading <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Messages">HTTP messages</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html">HTTP semantics</a></p>
-    </section>
+        <h4>What a write changes</h4>
+        <p>Adding an article can send <code>POST /api/reading-list/items</code> with its title in the request body. The server checks the values and permissions, stores the entry, and can return <code>201 Created</code> with the saved item. The browser can then display the server’s item ID. If another tab or device loads the list later, it can get the saved entry from the backend.</p>
+        <p>The browser can use HTTP to load the app’s HTML, CSS, and JavaScript, then use a separate request to get the list. A backend can also include the initial list in the HTML. In both designs, a click may lead to several network requests, and a request can lead to several database or service calls.</p>
+        <p className={styles.source}>Further reading <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Messages">HTTP messages</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html">HTTP semantics</a></p>
+      </section>
 
-    {companion}
+      <section id="state">
+        <h3>3. Keep track of state between requests</h3>
+        <h4>How the server recognizes a signed-in user</h4>
+        <p>HTTP does not automatically give a later request the identity or account context of an earlier one. Reusing an open connection saves setup time, but each request still needs the information that lets the application identify and authorize it. A login session adds that context.</p>
+        <ol>
+          <li>After a successful login, the server creates a session record and returns <code>Set-Cookie</code> with a session identifier.</li>
+          <li>The browser stores the cookie. On later requests that match its scope and policies, the browser includes it in a <code>Cookie</code> header.</li>
+          <li>The application uses the identifier to retrieve the session, checks whether it is still valid, and applies the signed-in account’s permissions. The identifier links to the session rather than listing the saved articles inside the cookie.</li>
+        </ol>
 
-    <section id="state">
-      <h3>3. Keep track of state between requests</h3>
-      <h4>How the server recognizes a signed-in user</h4>
-      <p>HTTP does not automatically give a later request the identity or account context of an earlier one. Reusing an open connection saves setup time, but each request still needs the information that lets the application identify and authorize it. A login session adds that context.</p>
-      <ol>
-        <li>After a successful login, the server creates a session record and returns <code>Set-Cookie</code> with a session identifier.</li>
-        <li>The browser stores the cookie. On later requests that match its scope and policies, the browser includes it in a <code>Cookie</code> header.</li>
-        <li>The application uses the identifier to retrieve the session, checks whether it is still valid, and applies the signed-in account’s permissions. The identifier links to the session rather than listing the saved articles inside the cookie.</li>
-      </ol>
+        <h4>Put each kind of state where it belongs</h4>
+        <ul>
+          <li><strong>Interface state</strong> includes the selected sort order, a half-typed search, or whether a dialog is open. It can often live in the browser for the life of the page.</li>
+          <li><strong>Session state</strong> includes the account associated with the session and its expiration. A shared session store lets multiple application instances recognize the same session.</li>
+          <li><strong>Durable application state</strong> includes the saved reading-list items and who owns them. An authenticated phone and laptop can read the same account’s list from shared storage even if they use different sessions.</li>
+        </ul>
+        <p>A stateless application instance can answer each request using the message and shared services. The system can still have persistent data and sessions. The difference is that a particular application process does not have to remember the user’s previous request in its own memory.</p>
+        <p className={styles.source}>Further reading <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies">How browsers send and store cookies</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview">HTTP and application sessions</a></p>
+      </section>
 
-      <h4>Put each kind of state where it belongs</h4>
-      <ul>
-        <li><strong>Interface state</strong> includes the selected sort order, a half-typed search, or whether a dialog is open. It can often live in the browser for the life of the page.</li>
-        <li><strong>Session state</strong> includes the account associated with the session and its expiration. A shared session store lets multiple application instances recognize the same session.</li>
-        <li><strong>Durable application state</strong> includes the saved reading-list items and who owns them. An authenticated phone and laptop can read the same account’s list from shared storage even if they use different sessions.</li>
-      </ul>
-      <p>A stateless application instance can answer each request using the message and shared services. The system can still have persistent data and sessions. The difference is that a particular application process does not have to remember the user’s previous request in its own memory.</p>
-      <p className={styles.source}>Further reading <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies">How browsers send and store cookies</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview">HTTP and application sessions</a></p>
-    </section>
+    </LessonArticleCards>
 
     <section id="scaling">
       <h3>4. Add capacity while keeping one service</h3>

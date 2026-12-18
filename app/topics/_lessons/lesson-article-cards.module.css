@@ -1,0 +1,138 @@
+.stack {
+  container: lesson-article-cards / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto 1fr;
+  gap: var(--article-card-section-gap, 30px);
+  min-width: 0;
+  margin-block-start: var(--article-card-start-gap, 30px);
+}
+
+.between {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--article-card-section-gap, 30px);
+  min-width: 0;
+}
+
+.stack .between > section {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.stack .card {
+  display: grid;
+  grid-template:
+    "mark copy actions" auto /
+    auto minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 12px 16px;
+  min-width: 0;
+  margin: 0;
+  padding: var(--home-card-pad);
+  border: 1px solid transparent;
+  border-radius: var(--home-radius);
+  background: var(--home-card-surface);
+  box-shadow: var(--home-card-shadow);
+  color: var(--home-ink);
+}
+
+.stack .card .mark {
+  grid-area: mark;
+  width: 44px;
+  height: 44px;
+}
+
+.stack .video .mark {
+  display: grid;
+  place-items: center;
+  border: 1px solid #7666a1;
+  border-radius: 50%;
+  background: #352951;
+  color: #dfd2ff;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.stack .card .copy {
+  grid-area: copy;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stack .card .copy :is(h2, h3) {
+  margin: 0 0 4px;
+  color: var(--home-ink);
+  font: 650 clamp(18px, 2.2vw, 23px)/1.25 var(--font);
+  letter-spacing: -.025em;
+}
+
+.stack .card .copy p {
+  margin: 0;
+  color: var(--home-copy);
+  font: 400 14px/1.5 var(--font);
+}
+
+.stack .card .copy .eyebrow {
+  margin-bottom: 4px;
+  color: #d1beff;
+  font: 600 11px/1.4 var(--mono);
+}
+
+.stack .card .actions {
+  display: flex;
+  grid-area: actions;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stack .card .actions > :is(a, button) {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  font: var(--cta-font);
+  text-align: center;
+}
+
+.stack .card .watchLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--cta-border);
+  border-radius: 999px;
+  background: var(--home-primary);
+  color: var(--home-ink);
+  text-decoration: none;
+}
+
+.stack .card .watchLink:hover {
+  filter: brightness(1.18);
+}
+
+.stack .card .actions :is(a, button):focus-visible {
+  outline: 3px solid var(--home-focus);
+  outline-offset: 2px;
+}
+
+@container lesson-article-cards (max-width: 650px) {
+  .stack .card {
+    grid-template:
+      "mark copy" auto
+      "actions actions" auto /
+      auto minmax(0, 1fr);
+  }
+
+  .stack .card .actions { justify-content: flex-start; }
+}
+
+@container lesson-article-cards (max-width: 380px) {
+  .stack .card { gap: 10px; }
+  .stack .card .mark { width: 38px; height: 38px; }
+  .stack .card .actions > :is(a, button) { flex: 1 1 9rem; }
+}

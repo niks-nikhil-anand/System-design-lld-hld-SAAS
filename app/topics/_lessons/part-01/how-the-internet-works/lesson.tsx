@@ -1,6 +1,10 @@
+import Image, { type StaticImageData } from "next/image";
 import { type AcademyTopic, type TopicSlug } from "@/data/system-design-curriculum";
 import { HomeChatbot } from "@/components/home-chatbot";
 import { internetOrbLesson } from "@/data/orb-lessons";
+import browserRendering from "@/public/lessons/how-the-internet-works/browser-rendering.webp";
+import dnsResolution from "@/public/lessons/how-the-internet-works/dns-resolution.webp";
+import packetRouting from "@/public/lessons/how-the-internet-works/packet-routing.webp";
 import { TopicBreadcrumb } from "../../topic-breadcrumb";
 import RequestJourney from "./request-journey";
 import InterviewQuestions from "../../interview-questions";
@@ -8,10 +12,11 @@ import LessonContents from "../../lesson-contents";
 import SuggestedTopics from "../../suggested-topics";
 import LessonMedia from "./lesson-media";
 import LessonOrb, { LessonOrbProvider } from "../../lesson-orb";
-import LessonVideoCard from "../../lesson-video-card";
+import LessonArticleCards from "../../lesson-article-cards";
 import { watchVideo } from "./media";
 import { questions } from "./questions";
 import styles from "../../lesson.module.css";
+import illustration from "./lesson-illustrations.module.css";
 
 const sections = [
   ["request-journey", "Request journey"],
@@ -29,6 +34,19 @@ const sections = [
 
 const suggested = ["dns-architecture", "networking-fundamentals", "load-balancing"] satisfies TopicSlug[];
 
+function LessonDiagram({ id, src, alt, caption }: {
+  id: string;
+  src: StaticImageData;
+  alt: string;
+  caption: string;
+}) {
+  return <figure id={id} className={illustration.figure}>
+    <Image src={src} alt={alt}
+      sizes="(max-width: 540px) calc(100vw - 28px), (max-width: 780px) 90vw, (max-width: 1120px) calc(84vw - 190px), 740px" />
+    <figcaption>{caption}</figcaption>
+  </figure>;
+}
+
 export default function InternetLesson({ topic }: { topic: AcademyTopic }) {
   return <div className={`lesson-page ${styles.page}`}><LessonOrbProvider lessonId={internetOrbLesson.id}>
     <div className={styles.hero}>
@@ -40,7 +58,7 @@ export default function InternetLesson({ topic }: { topic: AcademyTopic }) {
         </header>
         <RequestJourney />
         <LessonMedia />
-        <LessonOrb guideId="orb-guide"
+        <LessonOrb guideId="orb-guide" title="Ask ORB about the request journey"
           description="Walk through a request together, or ask why a step behaves differently when you switch scenarios." />
         <HomeChatbot />
       </div>
@@ -74,6 +92,9 @@ export default function InternetLesson({ topic }: { topic: AcademyTopic }) {
               <li>An authoritative server answers with records for the name. An <code>A</code> record carries an IPv4 address and an <code>AAAA</code> record carries an IPv6 address. A name can have several addresses, and an alias can require a lookup of another name.</li>
               <li>The resolver returns the result and may save it for its remaining time to live (TTL). Later queries can reuse the answer until it expires.</li>
             </ol>
+            <LessonDiagram id="dns-resolution-diagram" src={dnsResolution}
+              alt="The browser asks a resolver for an IP address. The resolver follows referrals from the root and .com servers, gets the address from the authoritative server, and returns it to the browser."
+              caption="The first panel shows the full browser-to-resolver exchange. On a cache miss, the resolver completes the other three exchanges before returning the address." />
             <p>DNS delegates responsibility in stages. The root can direct a resolver toward <code>.com</code> without storing the addresses for all <code>.com</code> sites. Resolvers can cache referrals too, so a cache miss for one address often starts partway down the chain. TTL also affects deployments. After an address changes, a resolver with a fresh old answer can keep returning it until it expires.</p>
 
             <h4>Tell a missing name from other failures</h4>
@@ -82,48 +103,54 @@ export default function InternetLesson({ topic }: { topic: AcademyTopic }) {
             <p className={styles.source}>Further reading <a href="https://www.cloudflare.com/learning/dns/dns-server-types/">DNS server roles</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment">URI fragments</a> · <a href="https://www.rfc-editor.org/info/rfc9520/">DNS resolution failures</a></p>
           </section>
 
-          <section id="routing">
-            <h3>2. Send packets through a network of networks</h3>
-            <h4>From your device to the next router</h4>
-            <p>A request is carried in packets. Each IP packet contains a source address and destination address plus data from a higher layer. Your operating system checks its own routing table. A destination on the local network may be reachable directly. For a typical remote address, it sends the packet over Wi-Fi or Ethernet to the default gateway, often your home router.</p>
-            <p>The packet includes the remote destination IP even though the local network delivers its frame to the gateway. This distinction repeats on every link. Link-layer delivery gets a packet to the next device, and IP forwarding takes it toward the final destination. On a typical IPv4 home network, the gateway may also translate a private source address and port to a public address and remember how to deliver the reply.</p>
+          <LessonArticleCards video={watchVideo} orb={{
+            guideId: "internet-article-orb",
+            title: "Ask ORB about the QUIC path",
+            description: "Compare TCP and QUIC, and see what HTTP/3 changes about connection setup and packet loss.",
+          }}>
+            <section id="routing">
+              <h3>2. Send packets through a network of networks</h3>
+              <LessonDiagram id="packet-routing-diagram" src={packetRouting}
+                alt="A packet travels from a laptop to its home gateway, then through routers in the access provider, a transit network, and the server network before reaching the server."
+                caption="An example outbound path. Each router uses the destination IP address and its own forwarding table to choose the next hop." />
+              <h4>From your device to the next router</h4>
+              <p>A request is carried in packets. Each IP packet contains a source address and destination address plus data from a higher layer. Your operating system checks its own routing table. A destination on the local network may be reachable directly. For a typical remote address, it sends the packet over Wi-Fi or Ethernet to the default gateway, often your home router.</p>
+              <p>The packet includes the remote destination IP even though the local network delivers its frame to the gateway. This distinction repeats on every link. Link-layer delivery gets a packet to the next device, and IP forwarding takes it toward the final destination. On a typical IPv4 home network, the gateway may also translate a private source address and port to a public address and remember how to deliver the reply.</p>
 
-            <h4>How routers choose where to send a packet</h4>
-            <p>A router compares the destination to groups of addresses called prefixes. It usually uses the most specific matching entry to choose an outgoing interface and next hop. For example, a route for <code>192.0.2.0/24</code> covers a narrower range than a default route and takes precedence for a packet to <code>192.0.2.10</code>. Each router repeats the decision based on its own forwarding table.</p>
-            <p>Across providers, independently administered networks exchange reachability information using Border Gateway Protocol (BGP). This helps them decide which networks can carry packets toward an address range. Routes can change with policy, outages, or maintenance, and the response can take a different path from the request.</p>
-            <p>IP offers best-effort delivery. A busy router may put a packet in a queue, and a full queue can drop it. A lifetime counter called TTL in IPv4 or Hop Limit in IPv6 decreases as routers forward the packet. If it runs out, the router discards the packet, which prevents a forwarding loop from circulating it indefinitely. The transport above IP decides how to handle missing data.</p>
+              <h4>How routers choose where to send a packet</h4>
+              <p>A router compares the destination to groups of addresses called prefixes. It usually uses the most specific matching entry to choose an outgoing interface and next hop. For example, a route for <code>192.0.2.0/24</code> covers a narrower range than a default route and takes precedence for a packet to <code>192.0.2.10</code>. Each router repeats the decision based on its own forwarding table.</p>
+              <p>Across providers, independently administered networks exchange reachability information using Border Gateway Protocol (BGP). This helps them decide which networks can carry packets toward an address range. Routes can change with policy, outages, or maintenance, and the response can take a different path from the request.</p>
+              <p>IP offers best-effort delivery. A busy router may put a packet in a queue, and a full queue can drop it. A lifetime counter called TTL in IPv4 or Hop Limit in IPv6 decreases as routers forward the packet. If it runs out, the router discards the packet, which prevents a forwarding loop from circulating it indefinitely. The transport above IP decides how to handle missing data.</p>
 
-            <h4>Which server receives the request?</h4>
-            <p>The destination address might belong to a content delivery network (CDN) edge or a load balancer. A CDN edge can return a cached response quickly or fetch it from the origin that owns the content. A load balancer can hand the request to one of several healthy application servers. The browser may see only the public endpoint even when the request travels through several services behind it.</p>
-            <p>IP addresses get the packet to the endpoint. Transport ports help the endpoint hand the data to the right process or connection. A browser typically uses a temporary local port and connects to the server’s HTTPS port 443. Several hostnames can share one IP address and port. TLS and HTTP provide the hostname information needed to serve the right site.</p>
-            <p className={styles.source}>Further reading <a href="https://www.cloudflare.com/learning/network-layer/what-is-routing/">IP routing and routing protocols</a></p>
-          </section>
+              <h4>Which server receives the request?</h4>
+              <p>The destination address might belong to a content delivery network (CDN) edge or a load balancer. A CDN edge can return a cached response quickly or fetch it from the origin that owns the content. A load balancer can hand the request to one of several healthy application servers. The browser may see only the public endpoint even when the request travels through several services behind it.</p>
+              <p>IP addresses get the packet to the endpoint. Transport ports help the endpoint hand the data to the right process or connection. A browser typically uses a temporary local port and connects to the server’s HTTPS port 443. Several hostnames can share one IP address and port. TLS and HTTP provide the hostname information needed to serve the right site.</p>
+              <p className={styles.source}>Further reading <a href="https://www.cloudflare.com/learning/network-layer/what-is-routing/">IP routing and routing protocols</a></p>
+            </section>
 
-          <section id="connection">
-            <h3>3. Open a connection and make it secure</h3>
-            <h4>TCP makes an ordered stream</h4>
-            <p>HTTPS over HTTP/1.1 or HTTP/2 typically uses TCP. If the browser has no suitable connection to reuse, it starts one with a three-way handshake.</p>
-            <ol>
-              <li>The browser sends <code>SYN</code> with its initial sequence number.</li>
-              <li>The server sends <code>SYN-ACK</code>, acknowledging the browser’s number and offering its own.</li>
-              <li>The browser sends <code>ACK</code> to acknowledge the server’s number. Both sides can now track the sequence of bytes in each direction.</li>
-            </ol>
-            <p>TCP uses sequence numbers and acknowledgments to track received bytes. If a segment goes missing, the sender can retransmit the missing data. The receiving application reads bytes in order. Flow control keeps a sender from overwhelming the receiver’s buffer, and congestion control adjusts the sending rate to conditions on the network. These are separate limits.</p>
+            <section id="connection">
+              <h3>3. Open a connection and make it secure</h3>
+              <h4>TCP makes an ordered stream</h4>
+              <p>HTTPS over HTTP/1.1 or HTTP/2 typically uses TCP. If the browser has no suitable connection to reuse, it starts one with a three-way handshake.</p>
+              <ol>
+                <li>The browser sends <code>SYN</code> with its initial sequence number.</li>
+                <li>The server sends <code>SYN-ACK</code>, acknowledging the browser’s number and offering its own.</li>
+                <li>The browser sends <code>ACK</code> to acknowledge the server’s number. Both sides can now track the sequence of bytes in each direction.</li>
+              </ol>
+              <p>TCP uses sequence numbers and acknowledgments to track received bytes. If a segment goes missing, the sender can retransmit the missing data. The receiving application reads bytes in order. Flow control keeps a sender from overwhelming the receiver’s buffer, and congestion control adjusts the sending rate to conditions on the network. These are separate limits.</p>
 
-            <h4>TLS makes the conversation private and authentic</h4>
-            <p>After opening TCP, the browser and server perform the TLS handshake. The browser advertises capabilities, usually indicates the hostname so a shared endpoint can present the right certificate, and can offer application protocols such as HTTP/2 and HTTP/1.1. The server proves it controls the key for its certificate, and the browser checks that the certificate applies to the hostname, is valid for the current time, and chains to a trusted issuer. The peers establish the keys they will use to encrypt and authenticate application data.</p>
-            <p>HTTPS protects request and response contents between the browser and the TLS endpoint. An observer along the route can still see the IP addresses, traffic sizes, and timing. The TLS endpoint might be a CDN or a load balancer. If it forwards the request to an origin over TLS, that upstream connection has its own security settings. A certificate error is a failure at this stage, before a normal HTTP request is sent.</p>
+              <h4>TLS makes the conversation private and authentic</h4>
+              <p>After opening TCP, the browser and server perform the TLS handshake. The browser advertises capabilities, usually indicates the hostname so a shared endpoint can present the right certificate, and can offer application protocols such as HTTP/2 and HTTP/1.1. The server proves it controls the key for its certificate, and the browser checks that the certificate applies to the hostname, is valid for the current time, and chains to a trusted issuer. The peers establish the keys they will use to encrypt and authenticate application data.</p>
+              <p>HTTPS protects request and response contents between the browser and the TLS endpoint. An observer along the route can still see the IP addresses, traffic sizes, and timing. The TLS endpoint might be a CDN or a load balancer. If it forwards the request to an origin over TLS, that upstream connection has its own security settings. A certificate error is a failure at this stage, before a normal HTTP request is sent.</p>
 
-            <h4>HTTP/3 takes the QUIC path</h4>
-            <p>UDP sends individual datagrams without a connection handshake or built-in guarantees about order and delivery. HTTP/3 uses QUIC, which runs over UDP and adds its own connection establishment, acknowledgments, loss recovery, congestion control, and reliable streams. QUIC incorporates TLS 1.3 into setup, so a new connection can establish transport and security together.</p>
-            <p>HTTP/2 can carry several requests on one connection, but all of its streams share TCP’s ordered bytes. A lost TCP segment can stall later bytes even if they belong to another HTTP/2 stream. With HTTP/3, QUIC delivers stream data independently. Missing data on one stream can delay that stream while others with available data continue. Congestion still affects the connection as a whole.</p>
-            <p>Switch between <strong>HTTP/2</strong> and <strong>HTTP/3</strong> on the simulator’s Connect step. Both paths produce a secure HTTP conversation. What changes is how the connection is established and how its data gets delivered.</p>
-            <p className={styles.source}>Further reading <a href="https://www.rfc-editor.org/rfc/rfc9293.html">TCP</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446.html">TLS 1.3</a> · <a href="https://www.rfc-editor.org/rfc/rfc9000.html">QUIC</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Evolution_of_HTTP">Evolution of HTTP</a></p>
-          </section>
+              <h4>HTTP/3 takes the QUIC path</h4>
+              <p>UDP sends individual datagrams without a connection handshake or built-in guarantees about order and delivery. HTTP/3 uses QUIC, which runs over UDP and adds its own connection establishment, acknowledgments, loss recovery, congestion control, and reliable streams. QUIC incorporates TLS 1.3 into setup, so a new connection can establish transport and security together.</p>
+              <p>HTTP/2 can carry several requests on one connection, but all of its streams share TCP’s ordered bytes. A lost TCP segment can stall later bytes even if they belong to another HTTP/2 stream. With HTTP/3, QUIC delivers stream data independently. Missing data on one stream can delay that stream while others with available data continue. Congestion still affects the connection as a whole.</p>
+              <p>Switch between <strong>HTTP/2</strong> and <strong>HTTP/3</strong> on the simulator’s Connect step. Both paths produce a secure HTTP conversation. What changes is how the connection is established and how its data gets delivered.</p>
+              <p className={styles.source}>Further reading <a href="https://www.rfc-editor.org/rfc/rfc9293.html">TCP</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446.html">TLS 1.3</a> · <a href="https://www.rfc-editor.org/rfc/rfc9000.html">QUIC</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Evolution_of_HTTP">Evolution of HTTP</a></p>
+            </section>
 
-          <LessonVideoCard video={watchVideo} />
-          <LessonOrb guideId="internet-article-orb"
-            description="Ask ORB what happens after DNS, or compare how HTTP/2 and HTTP/3 set up a secure connection." />
+          </LessonArticleCards>
 
           <section id="http">
             <h3>4. Exchange an HTTP request and response</h3>
@@ -162,6 +189,9 @@ Cache-Control: max-age=60`}</pre></div>
               <li><strong>Paint and composite.</strong> The browser determines how to draw text, borders, and other visual details, then combines the rendered layers. At this point the user can see page content.</li>
               <li><strong>Update the page.</strong> Code, additional data, images, and fonts can arrive later. A script can change the DOM, and a late image without reserved dimensions can change layout. The browser can repeat the affected parts of rendering.</li>
             </ol>
+            <LessonDiagram id="browser-rendering-diagram" src={browserRendering}
+              alt="Four panels show the browser parsing HTML into a document tree, applying CSS styles, calculating the size and position of boxes, and painting the visible page."
+              caption="Styles determine how elements look. Layout gives visible elements a size and position, and painting draws those elements on screen." />
             <p>Select <strong>Render</strong> in the simulator to see the result on the browser side. The preview represents the point when the browser has drawn the page. In a real browser, visible text can arrive while some images are still loading or JavaScript is still preparing interactive controls.</p>
 
             <h4>Why a second visit can be faster</h4>

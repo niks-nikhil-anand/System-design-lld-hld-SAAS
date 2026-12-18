@@ -62,7 +62,7 @@
 .steps button[aria-current], .filters button[aria-pressed="true"] { color: white; border-color: #9b89f7; background: #39305e; }
 .stepDetail { padding: 14px clamp(12px, 2.8vw, 28px); min-height: 140px; }
 .label { color: var(--accent); font: 600 11px/1.5 var(--mono); letter-spacing: .09em; text-transform: uppercase; }
-.stepDetail h3, .watch h3, .reel h3, .suggested h3 { margin: 4px 0; font-size: 19px; line-height: 1.25; font-weight: 650; }
+.stepDetail h3, .reel h3, .suggested h3 { margin: 4px 0; font-size: 19px; line-height: 1.25; font-weight: 650; }
 .stepDetail p:not(.label) { color: var(--copy); margin: 5px 0 8px; }
 .stepDetail code { display: inline-block; overflow-wrap: anywhere; color: var(--signal); background: #0c1b24; border-radius: 5px; padding: 3px 7px; font: 12px/1.5 var(--mono); }
 .transport, .filters { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -102,15 +102,7 @@
 .article section li::marker { color: var(--accent); }
 .article p { margin: 10px 0; }
 .article code { color: #e2dcff; font-size: .9em; overflow-wrap: anywhere; }
-.watch, .exchange > div, .takeaway { border: 1px solid var(--line, var(--home-line)); background: var(--surface, #121626); border-radius: 12px; padding: 16px; }
-.watch { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-block: 24px; }
-.watchDetails { display: flex; align-items: flex-start; gap: 12px; flex: 1 1 300px; min-width: 0; }
-.watchDetails .playMark { flex: none; }
-.watch .watchDetails h3 { margin: 4px 0; color: #f4f2ff; font: 650 19px/1.25 var(--font); }
-.watch .watchDetails .label { color: var(--accent, #bcb1ff); font: 600 11px/1.5 var(--mono); }
-.watch p { margin: 0; }
-.watch a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #161127; background: var(--accent, #bcb1ff); border-radius: 7px; padding: 8px 12px; font-size: 14px; font-weight: 650; }
-.watch a:hover { background: #d3caff; }
+.exchange > div, .takeaway { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 16px; }
 .exchange { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .exchange h4 { margin: 0 0 5px; font-weight: 650; color: #f4f2ff; }
 .exchange pre { margin: 0; font: 12px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--signal); }

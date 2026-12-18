@@ -4,6 +4,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { OrbIcon } from "@/components/orb-voice-art";
 import type { OrbLesson } from "@/data/orb-lessons";
 import LessonChat, { type LessonChatMode } from "./lesson-chat";
+import articleStyles from "./lesson-article-cards.module.css";
 import styles from "./lesson-orb.module.css";
 
 const LessonOrbContext = createContext<{
@@ -37,18 +38,22 @@ export function LessonOrbProvider({ lessonId, children }: {
   </LessonOrbContext.Provider>;
 }
 
-export default function LessonOrb({ guideId, description }: { guideId: string; description: string }) {
+export type LessonOrbCopy = { guideId: string; title: string; description: string };
+
+export default function LessonOrb({ guideId, title, description, inArticle = false }: LessonOrbCopy & { inArticle?: boolean }) {
   const orb = useContext(LessonOrbContext);
   if (!orb) throw new Error("LessonOrb needs a LessonOrbProvider.");
   const headingId = `${guideId}-title`;
+  const Heading = inArticle ? "h3" : "h2";
 
-  return <section id={guideId} className={styles.guide} aria-labelledby={headingId}>
-    <span className={styles.mark} aria-hidden="true" />
-    <div className={styles.copy}>
-      <h2 id={headingId}>Ask ORB about this lesson</h2>
+  return <section id={guideId} className={inArticle ? `${styles.guide} ${articleStyles.card}` : styles.guide}
+    aria-labelledby={headingId}>
+    <span className={inArticle ? `${styles.mark} ${articleStyles.mark}` : styles.mark} aria-hidden="true" />
+    <div className={inArticle ? `${styles.copy} ${articleStyles.copy}` : styles.copy}>
+      <Heading id={headingId}>{title}</Heading>
       <p>{description}</p>
     </div>
-    <div className={styles.actions}>
+    <div className={inArticle ? `${styles.actions} ${articleStyles.actions}` : styles.actions}>
       <button type="button" className={styles.chat} aria-haspopup="dialog"
         aria-controls={orb.dialogId} aria-expanded={orb.mode === "chat"}
         onClick={event => orb.open("chat", event.currentTarget)}>
