@@ -1,0 +1,4 @@
+.page { min-height: 70vh; }
+.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; color: var(--home-copy); font-size: 13px; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs a:focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }

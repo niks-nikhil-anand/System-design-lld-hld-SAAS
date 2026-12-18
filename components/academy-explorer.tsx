@@ -9,46 +9,23 @@ import hero from "./home-hero.module.css";
 import styles from "./academy-intro.module.css";
 import catalog from "./academy-catalog.module.css";
 import { HomeChatbot } from "./home-chatbot";
+import { curriculumParts as parts } from "@/data/system-design-curriculum";
+
+function topicSlug(title: string) {
+  return title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
 
 const featured = [
   {level:"BEGINNER", title:"Load Balancing", copy:"L4 vs L7, algorithms, health checks and how to avoid making the balancer your new single point of failure.", meta:"22 min · 6 diagrams · quiz", type:"lb"},
   {level:"INTERMEDIATE", title:"Consistent Hashing", copy:"Why modulo hashing reshuffles everything, how rings and virtual nodes fix it, and where DynamoDB and Cassandra use it.", meta:"19 min · 5 diagrams · quiz", type:"hash"},
 ];
-const groups = [
-  {name:"Foundations", level:"BEGINNER", entries:[
-    ["Client–Server & HTTP","Requests, status codes, keep-alive.","Fundamentals"],
-    ["DNS & CDNs","Resolution, TTLs, edge caching.","Fundamentals"],
-    ["Vertical vs Horizontal Scaling","When a bigger box stops working.","Scalability"],
-    ["Load Balancing","L4/L7, algorithms, health checks.","Fundamentals"],
-    ["Caching","Aside, through, back and eviction.","Caching"],
-    ["Back-of-envelope Estimation","QPS, storage and bandwidth math.","Fundamentals"],
-  ]},
-  {name:"Data at scale", level:"INTERMEDIATE", entries:[
-    ["Database Replication","Leader–follower, quorum, lag.","Databases & Storage"],
-    ["Database Sharding","Range, hash, directory; hot keys.","Databases & Storage"],
-    ["Message Queues","At-least-once, DLQs, ordering.","Messaging & Streams"],
-    ["Rate Limiting","Token bucket, sliding window.","Scalability"],
-    ["Consistent Hashing","Rings and virtual nodes.","Scalability"],
-    ["Indexes & Query Plans","B-trees, LSM trees, EXPLAIN.","Databases & Storage"],
-  ]},
-  {name:"Distributed & architectural", level:"ADVANCED", entries:[
-    ["CAP & PACELC","What you actually trade off.","Distributed Consensus"],
-    ["Event-Driven Architecture","Choreography, sagas, outbox.","Architecture Styles"],
-    ["Microservices","Boundaries, contracts, failure.","Architecture Styles"],
-    ["Consensus: Raft & Paxos","Leaders, terms, logs.","Distributed Consensus"],
-    ["Multi-region Active-Active","Conflict resolution, CRDTs.","Reliability"],
-    ["Distributed Transactions","2PC, sagas, TCC.","Distributed Consensus"],
-  ]},
-];
-const curriculum = groups.map(group => ({
-  ...group,
-  entries: group.entries.map(([title, copy, category], index) => ({ title, copy, category, number: index + 1 })),
+const curriculum = parts.map((part, partIndex) => ({
+  name: part.name,
+  level: part.level,
+  entries: part.lessons.map(([title, copy], lessonIndex) => ({ title, copy, number: parts.slice(0, partIndex).reduce((sum, previous) => sum + previous.lessons.length, 0) + lessonIndex + 1 })),
 }));
 const topics = curriculum.flatMap(group => group.entries);
-const categories = ["All topics", ...new Set(topics.map(topic => topic.category))].map(name => ({
-  name,
-  count: name === "All topics" ? topics.length : topics.filter(topic => topic.category === name).length,
-}));
+const categories = [{ name: "All topics", count: topics.length }, ...curriculum.map(group => ({ name: group.name, count: group.entries.length }))];
 const popular = [
   ["Design a URL Shortener", "Build in the playground", "Easy", "/playground"],
   ["Design a Chat System (WhatsApp)", "Architecture overview", "Hard", "/#whatsapp-architecture"],
@@ -110,8 +87,8 @@ export default function AcademyExplorer(){
   );
   const visibleGroups = curriculum.map(group => ({
     ...group,
-    entries: group.entries.filter(({ title, copy, category: topicCategory }) =>
-      (category === "All topics" || category === topicCategory) &&
+    entries: group.entries.filter(({ title, copy }) =>
+      (category === "All topics" || category === group.name) &&
       `${title} ${copy}`.toLowerCase().includes(normalized)
     ),
   })).filter(group => group.entries.length > 0);
@@ -157,7 +134,7 @@ export default function AcademyExplorer(){
               <h3>{item.title}</h3><p>{item.copy}</p>
               <div className={styles.meta}><small>{item.meta}</small>
                 {item.type === "lb" ? <Link href="/topics/load-balancing">Open lesson <NavSymbol name="arrow"/></Link> :
-                  <Link href="#consistent-hashing" onClick={() => { setCategory("All topics"); setQuery(item.title); }}>Find in catalog <NavSymbol name="arrow"/></Link>}
+                  <Link href="#academy-curriculum" onClick={() => { setCategory("All topics"); setQuery(""); }}>Browse all topics <NavSymbol name="arrow"/></Link>}
               </div>
             </div>
           </article>)}
@@ -190,7 +167,8 @@ export default function AcademyExplorer(){
             {visibleGroups.map(group => <section key={group.name} aria-label={group.name}>
               <header className={catalog.groupHead}><h3>{group.name}</h3><span className={catalog.badge} data-level={group.level}>{group.level}</span></header>
               <div className={catalog.topics}>{group.entries.map(topic => (
-                <article className={catalog.topic} key={topic.title} id={topic.title === "Consistent Hashing" ? "consistent-hashing" : undefined} tabIndex={topic.title === "Consistent Hashing" ? -1 : undefined}>
+                <article className={catalog.topic} key={topic.title} id={topic.title === "Load Balancing" ? "load-balancing" : undefined} tabIndex={topic.title === "Load Balancing" ? -1 : undefined}>
+                  <Link className={catalog.topicRoute} href={`/topics/${topicSlug(topic.title)}`} aria-label={`Open ${topic.title} topic page`} />
                   <span className={catalog.number}>{String(topic.number).padStart(2,"0")}</span>
                   <h4>{topic.title}</h4><p>{topic.copy}</p>
                   {topic.title === "Load Balancing" && <Link className={catalog.link} href="/topics/load-balancing">Open lesson <NavSymbol name="arrow"/></Link>}
