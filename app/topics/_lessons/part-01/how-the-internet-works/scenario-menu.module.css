@@ -1,0 +1,94 @@
+.simulator:has(.trigger[aria-expanded="true"]) { overflow: visible; }
+
+.simulator .controls {
+  display: grid;
+  grid-template-columns: minmax(156px, max-content) max-content;
+}
+
+.field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  color: #c4adfa;
+  font: 500 11px/1.5 var(--mono);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--home-line);
+  border-radius: 9px;
+  background: #141525;
+  color: var(--home-ink);
+  font: 15px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger:hover, .trigger[aria-expanded="true"] { border-color: #a593db; }
+.field .trigger:focus-visible { outline: 3px solid var(--home-focus); outline-offset: 3px; }
+
+.chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0;
+  border-bottom: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.trigger[aria-expanded="true"] .chevron { margin-top: 3px; transform: rotate(225deg); }
+
+.options {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #58517b;
+  border-radius: 10px;
+  background: #191a2e;
+  box-shadow: 0 12px 26px #05061180;
+  list-style: none;
+}
+.options[hidden] { display: none; }
+
+.options li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--home-copy);
+  font: 14px/1.4 var(--font);
+  cursor: pointer;
+}
+
+.options li[aria-selected="true"] { color: var(--home-ink); }
+.options li[data-active] {
+  border-color: #887ac2;
+  background: #30274c;
+  color: var(--home-ink);
+}
+.check { flex: 0 0 14px; color: var(--signal); text-align: end; }
+
+@media (max-width: 540px) {
+  .simulator .controls {
+    width: min(100%, 320px);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .controls select { min-width: 0; }
+}
