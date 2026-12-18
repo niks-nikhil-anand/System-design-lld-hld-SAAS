@@ -11,10 +11,6 @@ import catalog from "./academy-catalog.module.css";
 import { HomeChatbot } from "./home-chatbot";
 import { curriculumParts as parts } from "@/data/system-design-curriculum";
 
-function topicSlug(title: string) {
-  return title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-
 const featured = [
   {level:"BEGINNER", title:"Load Balancing", copy:"L4 vs L7, algorithms, health checks and how to avoid making the balancer your new single point of failure.", meta:"22 min · 6 diagrams · quiz", type:"lb"},
   {level:"INTERMEDIATE", title:"Consistent Hashing", copy:"Why modulo hashing reshuffles everything, how rings and virtual nodes fix it, and where DynamoDB and Cassandra use it.", meta:"19 min · 5 diagrams · quiz", type:"hash"},
@@ -22,7 +18,7 @@ const featured = [
 const curriculum = parts.map((part, partIndex) => ({
   name: part.name,
   level: part.level,
-  entries: part.lessons.map(([title, copy], lessonIndex) => ({ title, copy, number: parts.slice(0, partIndex).reduce((sum, previous) => sum + previous.lessons.length, 0) + lessonIndex + 1 })),
+  entries: part.lessons.map(([title, copy, slug], lessonIndex) => ({ title, copy, slug, number: parts.slice(0, partIndex).reduce((sum, previous) => sum + previous.lessons.length, 0) + lessonIndex + 1 })),
 }));
 const topics = curriculum.flatMap(group => group.entries);
 const categories = [{ name: "All topics", count: topics.length }, ...curriculum.map(group => ({ name: group.name, count: group.entries.length }))];
@@ -168,7 +164,7 @@ export default function AcademyExplorer(){
               <header className={catalog.groupHead}><h3>{group.name}</h3><span className={catalog.badge} data-level={group.level}>{group.level}</span></header>
               <div className={catalog.topics}>{group.entries.map(topic => (
                 <article className={catalog.topic} key={topic.title} id={topic.title === "Load Balancing" ? "load-balancing" : undefined} tabIndex={topic.title === "Load Balancing" ? -1 : undefined}>
-                  <Link className={catalog.topicRoute} href={`/topics/${topicSlug(topic.title)}`} aria-label={`Open ${topic.title} topic page`} />
+                  <Link className={catalog.topicRoute} href={`/topics/${topic.slug}`} aria-label={`Open ${topic.title} topic page`} />
                   <span className={catalog.number}>{String(topic.number).padStart(2,"0")}</span>
                   <h4>{topic.title}</h4><p>{topic.copy}</p>
                   {topic.title === "Load Balancing" && <Link className={catalog.link} href="/topics/load-balancing">Open lesson <NavSymbol name="arrow"/></Link>}
