@@ -1,4 +1,5 @@
 import { site } from "@/data/site";
+import { clientServerOrbLesson, internetOrbLesson, loadBalancingOrbLesson, orbLessons, type OrbLesson } from "@/data/orb-lessons";
 
 const MAX_MESSAGE_LENGTH = 1_200;
 const MAX_ASSISTANT_MESSAGE_LENGTH = 6_000;
@@ -45,6 +46,185 @@ function localReply(question: string) {
   return "I can help reason through system design, algorithms, caching, load balancing, databases, and interview preparation. In this preview I use a small set of focused engineering guides; configure the server-side OPENAI_API_KEY to enable open-ended AI responses.\n\nTry asking: “When should I use Redis?”, “How does a load balancer handle unhealthy servers?”, or “How do I structure a system design interview answer?”";
 }
 
+function internetLessonReply(question: string) {
+  const q = question.toLowerCase();
+  if (/can(?:not|'t) find|nxdomain|name not found|name does not exist/.test(q)) {
+    return "If DNS replies NXDOMAIN, the resolver is saying the hostname does not exist. With no usable address, the browser cannot reach the site to send an HTTP request. An HTTP 404 happens later, after a server has received a request. Try Name not found in the simulator to see where the journey stops.";
+  }
+  if (/parts of a url|url.*(?:scheme|fragment)/.test(q)) {
+    return "In https://example.com/docs?topic=dns#cache, https is the scheme, example.com is the hostname, /docs is the path, and topic=dns is the query. The browser uses the hostname to find the server and sends the path and query in the HTTP request. The fragment, #cache, stays in the browser and can point to a section on the page.";
+  }
+  if (/dns.*cach|cach.*dns/.test(q)) {
+    return "A fresh DNS cache entry lets the browser or operating system reuse an IP address without a new lookup. An expired entry normally needs refreshing. DNS caching saves the lookup step. The browser may still need a connection and must retrieve any resources it cannot reuse. Try DNS cached in the simulator.";
+  }
+  if (/routers?|forward packets|next hop/.test(q)) {
+    return "A router reads the destination IP address and checks its forwarding table for the most specific matching address range. It sends the packet to the next hop on that route. Each router makes its own decision, and the reply can take a different path back.";
+  }
+  if (/tcp.*handshake|three-way handshake/.test(q)) {
+    return "The client sends SYN to propose a TCP connection. The server replies SYN-ACK, and the client answers with ACK. These messages establish the connection and agree on starting sequence numbers. For HTTPS over TCP, a TLS handshake then establishes encryption and authenticates the server.";
+  }
+  if (/packet.*(?:lost|loss)|retransmi/.test(q)) {
+    return "IP does not promise delivery. TCP uses acknowledgments and retransmits data it detects as missing. QUIC also detects loss and retransmits the needed stream data, while UDP alone offers no retransmission. Loss can add delay even when a reliable transport recovers successfully.";
+  }
+  if (/quic|http[ /-]?(?:2|3)|tcp|udp/.test(q)) {
+    return "HTTP/2 on HTTPS normally runs over TCP and TLS. TCP sets up a reliable byte stream and TLS authenticates the server and encrypts the conversation. HTTP/3 uses QUIC over UDP. QUIC integrates TLS and handles reliable delivery separately for each stream, so a loss on one stream need not block delivery on another. Try switching the Protocol control on the Connect step.";
+  }
+  if (/dns|resolver|hostname/.test(q)) {
+    return "DNS looks up records for a hostname such as example.com. A recursive resolver checks its cache, and if needed follows referrals from the root to the authoritative server. When it returns an IP address, the browser can connect. In the DNS cached scenario, the browser already has a fresh answer, so it skips asking the resolver.";
+  }
+  if (/tls|https|certificate/.test(q)) {
+    return "HTTPS uses TLS to protect the HTTP exchange. The browser checks the server’s certificate for the hostname, and the peers establish keys that encrypt traffic and reveal tampering. If certificate checks fail, the browser can stop before sending a normal HTTP request.";
+  }
+  if (/status codes?|\b(?:200|301|404|500)\b/.test(q)) {
+    return "HTTP status codes describe the result of the request. A 200 means the server returned a successful response. A 3xx can redirect the browser or let it reuse cached content. A 404 means the requested resource was not found, and a 5xx usually means the server could not complete the request.";
+  }
+  if (/html|visible page|render|paint/.test(q)) {
+    return "The browser turns HTML into a document tree and combines it with styles from CSS. It calculates sizes and positions, then paints the visible result. It can discover more resources while parsing, and scripts may update the document after the first paint. Select Render in the simulator to see the browser preview.";
+  }
+  if (/repeat visit|return visit|reload|http cache/.test(q)) {
+    return "Several shortcuts can help a repeat visit. A cached DNS answer avoids a lookup, an open connection avoids some setup, and a fresh HTTP cache entry can avoid downloading a resource. If the browser revalidates a resource and gets 304 Not Modified, it can reuse the body it already has.";
+  }
+  if (/slow|latency|timing|waterfall/.test(q)) {
+    return "Open the browser’s Network panel, select the document request, and inspect its Timing tab. Compare DNS lookup, connection and TLS setup, waiting for the first byte, and content download. If the response arrived quickly but the page appeared late, inspect rendering and scripts in the Performance panel.";
+  }
+  if (/browser|request|journey|render|web page|internet/.test(q)) {
+    return "Start with a URL. The browser gets an IP address from DNS or a cached answer, then connects to that address and secures the connection. It sends an HTTP request for the resource. The response tells it the result and may contain HTML, which the browser parses before fetching CSS, scripts, and images. The browser calculates layout and paints the page. Use Play in the simulator to follow each step.";
+  }
+  return "In this lesson preview, I can walk through a browser request, explain a failed DNS lookup, or compare HTTP/2 and HTTP/3. Start with one of those questions or name a step from the simulator.";
+}
+
+const clientServerPreview = {
+  "What happens if a book title is blank?": {
+    match: /\b422\b|four (?:twenty two|two two)|blank|(?:empty|required|missing).*title|title.*(?:required|validat)|unprocessable/,
+    reply: "In **Save a book**, the server can read the POST body, but an empty or whitespace-only title fails validation. It returns `422 Unprocessable Content` and does not write to storage. The browser can keep the form open, explain that a title is required, and let the reader try again with corrected input.",
+  },
+  "Why does a missing book return 404?": {
+    match: /\b404\b|four (?:o|oh|zero) four|missing (?:book|item)|(?:book|item).*(?:not found|does not exist)/,
+    reply: "In **Look up a missing book**, the server handles `GET /api/reading-list/items/999` and finds no matching record. It returns `404 Not Found` for that item. An empty list is a successful read of an existing collection, so it can return `200 OK` with `{ \"items\": [] }`.",
+  },
+  "How should the client handle a 503 response?": {
+    match: /\b503\b|five (?:o|oh|zero) three|service (?:is )?unavailable|retry after/,
+    reply: "In the simulator, `503 Service Unavailable` means the server received the request but cannot complete the read right now. The client can keep the current list visible, show the temporary error, and wait at least the `Retry-After` interval before trying the read again. Bound retries so repeated failures do not overwhelm the service.",
+  },
+  "How can a retry avoid saving the same book twice?": {
+    match: /idempotenc|duplicat|(?:save|write|post).*twice|retr(?:y|ies).*(?:save|write|post)|response.*(?:lost|never arrives)/,
+    reply: "A timeout can hide a successful write. If the client retries the POST, it can reuse an idempotency key for that save. The server records the key and result consistently with the write. A retry then returns the original saved item, including its ID, without creating a second book.",
+  },
+  "Should the browser cache my private reading list?": {
+    match: /\bcach(?:e|ed|es|ing)\b|no store|store a response/,
+    reply: "The simulator’s account-specific responses include `Cache-Control: no-store`. That instructs HTTP caches to avoid storing the response. The application can keep the current list in memory for the open view and refresh it when needed. Public book metadata can use a separate caching policy.",
+  },
+  "What makes an application server stateless?": {
+    match: /stateless|stateful|local memory|sticky sessions?/,
+    reply: "An instance is stateless when a different healthy instance can handle the next request using the information in that request and shared services. In the reading-list app, the cookie identifies a session in shared storage, and the database stores the books. Any instance can serve the list without having handled the login itself.",
+  },
+  "How does the server remember who signed in?": {
+    match: /session|cookies?|signed? in|log(?:ged)? in|authenticat/,
+    reply: "After sign-in, the server can create a session and send its opaque identifier in a cookie. The browser presents the cookie with later requests. The server looks up the session, checks that it is still valid, and uses the associated account and permissions to load the right reading list.",
+  },
+  "How does a load balancer help serve more readers?": {
+    match: /load balanc|horizontal scal|vertical scal|scale.*(?:app|server)|multiple (?:instances|servers)|second server|health check/,
+    reply: "A load balancer exposes one address for the reading-list app and sends requests to healthy application instances. Adding more instances helps when application work is the bottleneck. If every instance is waiting on the same database, adding another app server may increase the pressure on that database.",
+  },
+  "What do the client, server, and database each do?": {
+    match: /front[ -]?end.*back[ -]?end|client.*server.*database|role.*(?:client|server)|differe.*client.*server/,
+    reply: "The **client** displays the reading list and sends requests when the reader acts. The **application server** identifies the user, checks permissions, applies the rules, and formats the result. The **database** keeps saved books across sessions and devices. The application server acts as a client itself when it queries the database.",
+  },
+  "When should the app use GET or POST?": {
+    match: /\bget\b.*\bpost\b|\bpost\b.*\bget\b|\b(?:get|post)(?: request| method)\b|(?:read|create) endpoint|\bpost api\b/,
+    reply: "Use `GET /api/reading-list` to retrieve the list. Use `POST /api/reading-list/items` with a JSON title to ask the server to create a book. A successful GET in the simulator returns `200 OK`. A successful save returns `201 Created` and the new item’s ID.",
+  },
+  "How would you diagnose a slow reading-list request?": {
+    match: /slow|latency|timing|bottleneck|trac(?:e|ing)|time to first byte|waterfall/,
+    reply: "Start in the browser’s Network panel. Check the status and compare connection setup, waiting for the first response byte, and download time. If most of the wait is before the first byte, use a request ID to compare application processing and database timings. If the response is fast but the screen updates slowly, inspect work in the browser.",
+  },
+  "What happens when I open my reading list?": {
+    match: /open.*reading list|reading list.*(?:flow|journey)|request.*response|load.*(?:list|books)|\bget api reading list\b|\b(?:headers?|request body|response body)\b/,
+    reply: "The browser sends `GET /api/reading-list` with headers, including a session cookie. The server verifies the user and reads that account’s saved books. It sends a status, response headers, and a JSON body. In the simulator, select **Handle** to see the storage read and **Update** to see the client show the books.",
+  },
+} satisfies Record<(typeof clientServerOrbLesson.starters)[number], { match: RegExp; reply: string }>;
+
+function normalizeLessonQuestion(question: string) {
+  return question.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+const clientServerAnswers = new Map(Object.entries(clientServerPreview).map(([question, { reply }]) =>
+  [normalizeLessonQuestion(question), reply] as const,
+));
+const clientServerTopics = Object.values(clientServerPreview);
+
+function clientServerLessonReply(question: string) {
+  const normalized = normalizeLessonQuestion(question);
+  return clientServerAnswers.get(normalized) ?? clientServerTopics.find(({ match }) => match.test(normalized))?.reply ??
+    "In this Client-Server Architecture preview, try a reading-list question about client and server roles, GET and POST, login sessions, or a 404 or 503 response. You can also ask how a load balancer routes requests or how to retry a save without creating a duplicate.";
+}
+
+const loadBalancingPreview = {
+  "How does the load balancing diagram route a request?": {
+    match: /diagram|app [123]|route (?:a|the) request/,
+    reply: "Clients connect to the Layer 7 balancer on port 443. It terminates TLS, reads the HTTP request, and chooses an eligible backend. In the diagram, app-1 and app-2 are healthy. If it uses least connections, app-2 is the next pick because it has nine open connections and app-1 has twelve. App-3 failed its health check and receives no new requests.",
+  },
+  "When should I choose L4 over L7?": {
+    match: /\bl[47]\b|layer [47]|transport layer|application layer|tls passthrough/,
+    reply: "Use **Layer 4** when the balancer can choose a backend using connection data such as IP addresses and ports. That fits raw TCP or UDP and TLS passthrough. Use **Layer 7** when backend selection depends on HTTP details such as a host, path, or header. It gives you more control over routing and adds HTTP parsing work.",
+  },
+  "When does least connections beat round robin?": {
+    match: /least connect|round robin|weighted round|algorithm/,
+    reply: "**Round robin** sends work to eligible servers in turn and is a useful starting point when work and capacity are similar. **Weighted round robin** assigns more turns to servers with more capacity. **Least connections** uses the number of open connections as a load signal, which can help when connections last for very different lengths of time.",
+  },
+  "What do active and passive health checks do?": {
+    match: /^(?!.*(?:cascad|eject|shared dependency)).*(?:health checks?|unhealthy|healthz|passive checks?)/,
+    reply: "**Active checks** send periodic probes, for example to a shallow readiness endpoint. **Passive checks** observe errors or timeouts on real traffic. Configure how many failures make a backend ineligible and how it recovers. If a shared dependency slows down, a deep health check can cause the balancer to eject otherwise functioning backends together.",
+  },
+  "How can health checks cause a cascading failure?": {
+    match: /cascad|eject|shared dependency/,
+    reply: "A slow shared dependency can make many backends fail a deep health check together. Ejecting those backends shifts their traffic to the few remaining ones, which can overload and fail as well. Use shallow readiness checks where appropriate, limit simultaneous ejections if supported, and keep enough headroom for a failure.",
+  },
+  "How do I make the load balancer highly available?": {
+    match: /high(?:ly)? availab|failover|single point|zones?|floating ip|balancer (?:fails|down)/,
+    reply: "Run redundant balancers behind a health-checked failover address, or use a managed balancer spread across availability zones. Give the remaining nodes enough capacity to accept diverted traffic. Test both balancer and backend failures, and check what happens to long-lived connections that need to reconnect.",
+  },
+  "How does consistent hashing affect backend choice?": {
+    match: /hash|affinity|sticky|local cache/,
+    reply: "Hash a stable key, such as a session ID, to select a backend. That can improve cache locality. Consistent hashing limits how many keys move when a backend joins or leaves. Check for hot keys and uneven load, and design the application so it can recover when sessions move.",
+  },
+  "How does connection draining protect a deployment?": {
+    match: /drain|in flight|deploy/,
+    reply: "Mark the old backend as draining so it receives no new work. Give existing requests or connections time to finish before removing the backend, with a deadline for connections that stay open. During a rolling deploy, keep enough healthy capacity to serve new traffic while each instance drains.",
+  },
+  "How do I balance a million WebSocket connections?": {
+    match: /websockets?|long lived|million|\b1m\b|reconnect/,
+    reply: "Size balancers and backends for open connections, memory, file descriptors, and bandwidth. Spread connection capacity across zones. Use a policy such as least connections for new sockets, drain during deploys, and align heartbeat and idle timeout settings. Use backoff with jitter so a failure does not make every client reconnect at once.",
+  },
+  "Why do systems use a load balancer?": {
+    match: /load balanc/,
+    reply: "A load balancer gives clients one address and distributes work across healthy backends. This lets you add capacity behind the same address and keep serving new requests when a backend is removed. The balancer adds another hop, and it needs enough capacity and redundancy to avoid becoming a bottleneck itself.",
+  },
+} satisfies Record<(typeof loadBalancingOrbLesson.starters)[number], { match: RegExp; reply: string }>;
+
+const loadBalancingAnswers = new Map(Object.entries(loadBalancingPreview).map(([question, { reply }]) =>
+  [normalizeLessonQuestion(question), reply] as const,
+));
+const loadBalancingTopics = Object.values(loadBalancingPreview);
+
+function loadBalancingLessonReply(question: string) {
+  const normalized = normalizeLessonQuestion(question);
+  return loadBalancingAnswers.get(normalized) ?? loadBalancingTopics.find(({ match }) => match.test(normalized))?.reply ??
+    "In this Load Balancing preview, I can trace a request in the diagram, compare Layer 4 and Layer 7, or explain routing algorithms, health checks, and failover. Choose a suggested question or name a balancing decision you want to explore.";
+}
+
+const lessonReplies: Record<OrbLesson, (question: string) => string> = {
+  [internetOrbLesson.id]: internetLessonReply,
+  [clientServerOrbLesson.id]: clientServerLessonReply,
+  [loadBalancingOrbLesson.id]: loadBalancingLessonReply,
+};
+
+const lessonContexts: Record<OrbLesson, string> = {
+  [internetOrbLesson.id]: "When relevant, connect your answer to its request journey, DNS scenarios, HTTP/2 and HTTP/3 comparison, or rendering step.",
+  [clientServerOrbLesson.id]: "When relevant, use the reading-list app to explain the client, application server, and database roles. Its simulator shows GET /api/reading-list, POST /api/reading-list/items with a book title, a 404 for a missing item, a 422 for a blank title, and a 503 with Retry-After. It also covers HTTP messages, cookies and sessions, caches, stateless servers, scaling, and safe retries.",
+  [loadBalancingOrbLesson.id]: "Keep the answer tied to the Load Balancing lesson. It covers Layer 4 and Layer 7, round robin, least connections, consistent hashing, health checks, failover, and connection draining. Its diagram shows client HTTPS traffic arriving at a Layer 7 balancer that forwards requests to healthy app-1 or app-2 and skips app-3 after failed health checks. If a question is unrelated to the lesson, suggest a Load Balancing topic the learner can explore.",
+};
+
 export async function POST(request: Request) {
   const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const ip = forwardedFor || request.headers.get("x-real-ip") || "anonymous";
@@ -60,6 +240,9 @@ export async function POST(request: Request) {
   }
 
   const messages = (payload as { messages?: unknown })?.messages;
+  const lessonId = (payload as { lesson?: unknown })?.lesson;
+  const lesson = typeof lessonId === "string" && Object.hasOwn(orbLessons, lessonId)
+    ? orbLessons[lessonId as OrbLesson] : undefined;
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_HISTORY) {
     return Response.json({ error: "Send a message to start a conversation." }, { status: 400 });
   }
@@ -82,7 +265,7 @@ export async function POST(request: Request) {
   const headers = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" };
 
   if (!apiKey) {
-    const reply = localReply(latestUser.content);
+    const reply = lesson ? lessonReplies[lesson.id](latestUser.content) : localReply(latestUser.content);
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(event("meta", { mode: "preview" }));
@@ -115,7 +298,7 @@ export async function POST(request: Request) {
         max_tokens: 650,
         stream: true,
         messages: [
-          { role: "system", content: `You are ORB, the friendly system design and engineering learning assistant for ${site.name}. Give concise, practical explanations with concrete trade-offs. Use Markdown headings, lists, code, and links when helpful. If a question is outside software engineering, say so kindly and redirect to topics on ${site.name}.` },
+          { role: "system", content: `You are ORB, the friendly system design and engineering learning assistant for ${site.name}. Give concise, practical explanations with concrete trade-offs. Use Markdown headings, lists, code, and links when helpful. If a question is outside software engineering, say so kindly and redirect to topics on ${site.name}.${lesson ? ` The learner opened ORB from the Academy lesson “${lesson.title}.” ${lessonContexts[lesson.id]}` : ""}` },
           ...safeMessages.slice(-8),
         ],
       }),
